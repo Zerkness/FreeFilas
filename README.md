@@ -6,6 +6,10 @@
 
 FreeFilas es una plataforma que permite a pequeños y medianos negocios gestionar filas de clientes de forma digital, utilizando WhatsApp como canal principal. Los clientes pueden solicitar turnos enviando un mensaje, y los negocios pueden gestionar las filas desde un panel web en tiempo real.
 
+## 🔒 Repositorio Privado
+
+> **⚠️ IMPORTANTE**: Este repositorio contiene propiedad intelectual valiosa y debe mantenerse **PRIVADO**. Ver [SECURITY.md](docs/SECURITY.md) para más detalles.
+
 ## 🚀 Estado del Proyecto
 
 **Fase Actual**: MVP Foundation (Semana 5/16) - **75% Completado**
