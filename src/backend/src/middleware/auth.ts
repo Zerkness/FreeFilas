@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { Socket } from 'socket.io';
 import { UserModel } from '../models';
 import { logger } from '../utils/logger';
 import { getEnv } from '../config/env';
@@ -163,6 +164,64 @@ export const requireRole = (roles: string | string[]) => {
 
     next();
   };
+};
+
+/**
+ * WebSocket authentication middleware
+ * Verifies JWT token for socket connections
+ */
+export const authenticateSocket = async (socket: Socket, next: (err?: Error) => void) => {
+  try {
+    const token = socket.handshake.auth.token;
+
+    if (!token) {
+      return next(new Error('Token de acceso requerido'));
+    }
+
+    // Verify JWT token
+    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as { userId: string; email: string };
+    
+    if (!decoded || !decoded.userId) {
+      return next(new Error('Token inválido'));
+    }
+
+    // Get user from database
+    const user = await UserModel.findById(decoded.userId);
+
+    if (!user) {
+      return next(new Error('Usuario no encontrado'));
+    }
+
+    // Attach user to socket data
+    socket.data.user = {
+      id: user.id,
+      businessId: user.id, // El usuario es el negocio
+      role: 'BUSINESS_OWNER'
+    };
+
+    logger.info('Socket authenticated', {
+      socketId: socket.id,
+      userId: user.id,
+      businessId: user.id
+    });
+
+    next();
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      return next(new Error('Token inválido o expirado'));
+    }
+
+    if (error instanceof jwt.TokenExpiredError) {
+      return next(new Error('Token expirado'));
+    }
+
+    logger.error('Socket authentication error', {
+      error: error instanceof Error ? error.message : error,
+      socketId: socket.id
+    });
+
+    next(new Error('Error de autenticación'));
+  }
 };
 
 /**

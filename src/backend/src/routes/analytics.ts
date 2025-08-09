@@ -100,7 +100,7 @@ router.get('/overview', async (req: Request, res: Response) => {
     });
     
   } catch (error) {
-    logger.error('Get analytics overview failed', { error: error.message });
+    logger.error('Get analytics overview failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,
@@ -226,7 +226,7 @@ router.get('/queues', async (req: Request, res: Response) => {
       });
     }
     
-    logger.error('Get queue analytics failed', { error: error.message });
+    logger.error('Get queue analytics failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,
@@ -280,7 +280,7 @@ router.get('/trends', async (req: Request, res: Response) => {
       });
     }
     
-    logger.error('Get trends failed', { error: error.message });
+    logger.error('Get trends failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,
@@ -308,7 +308,7 @@ router.get('/export', async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    logger.error('Export analytics failed', { error: error.message });
+    logger.error('Export analytics failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,

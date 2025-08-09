@@ -30,6 +30,8 @@ import { logger, logStartup, logShutdown } from './utils/logger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import apiRoutes from './routes/index';
 import { connectDatabase, gracefulShutdown } from './lib/prisma';
+import { setupWebSocket } from './config/socket';
+import { initializeServices } from './services';
 
 // Validate environment variables
 const env = validateEnv();
@@ -40,13 +42,11 @@ const server = createServer(app);
 // Get CORS configuration
 const corsConfig = getCorsConfig();
 
-const io = new SocketIOServer(server, {
-  cors: {
-    origin: corsConfig.origin,
-    methods: ['GET', 'POST'],
-    credentials: corsConfig.credentials
-  }
-});
+// Setup WebSocket with authentication and events
+const io = setupWebSocket(server);
+
+// Initialize services with Socket.IO
+initializeServices(io);
 
 // Security middleware
 app.use(helmet({
@@ -130,8 +130,8 @@ app.get('/', (req, res) => {
   });
 });
 
-// TODO: Setup Socket.IO
-// setupSocketIO(io);
+// WebSocket already configured and initialized above
+// setupWebSocket(server) called and io instance attached to services
 
 // Error handling middleware (must be last)
 app.use(notFoundHandler);

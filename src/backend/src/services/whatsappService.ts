@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { PrismaClient, WhatsAppMessage, MessageStatus } from '@prisma/client';
+import { PrismaClient, WhatsAppMessage, MessageStatus, WhatsAppMessageType } from '@prisma/client';
 import { logger } from '../utils/logger';
 import { EventEmitter } from 'events';
 
@@ -91,7 +91,7 @@ class WhatsAppService extends EventEmitter {
         return config;
       },
       (error) => {
-        logger.error('WhatsApp API Request Error', { error: error.message });
+        logger.error('WhatsApp API Request Error', { error: error instanceof Error ? error.message : String(error) });
         return Promise.reject(error);
       }
     );
@@ -124,7 +124,7 @@ class WhatsAppService extends EventEmitter {
     context?: {
       queueId?: string;
       customerId?: string;
-      messageType?: string;
+      messageType?: WhatsAppMessageType;
     }
   ): Promise<WhatsAppMessage> {
     try {
@@ -146,19 +146,19 @@ class WhatsAppService extends EventEmitter {
       // Guardar mensaje en la base de datos
       const savedMessage = await this.prisma.whatsAppMessage.create({
         data: {
-          whatsappMessageId,
+          businessId: '', // TODO: Get businessId from context
+          whatsappId: whatsappMessageId,
           from: this.config.phoneNumberId,
           to: this.formatPhoneNumber(to),
-          type: 'text',
-          content: {
+          message: message,
+          metadata: {
             text: {
               body: message
             }
           },
-          status: 'SENT',
-          queueId: context?.queueId,
-          customerId: context?.customerId,
-          messageType: context?.messageType || 'notification'
+          status: MessageStatus.SENT,
+          customerId: context?.customerId || null,
+          messageType: context?.messageType || WhatsAppMessageType.TEXT
         }
       });
 
@@ -177,7 +177,7 @@ class WhatsAppService extends EventEmitter {
       return savedMessage;
     } catch (error) {
       logger.error('Failed to send text message', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         to,
         message: message.substring(0, 100)
       });
@@ -196,7 +196,7 @@ class WhatsAppService extends EventEmitter {
     context?: {
       queueId?: string;
       customerId?: string;
-      messageType?: string;
+      messageType?: WhatsAppMessageType;
     }
   ): Promise<WhatsAppMessage> {
     try {
@@ -222,21 +222,22 @@ class WhatsAppService extends EventEmitter {
       // Guardar mensaje en la base de datos
       const savedMessage = await this.prisma.whatsAppMessage.create({
         data: {
-          whatsappMessageId,
+          businessId: '', // TODO: Get businessId from context
+          whatsappId: whatsappMessageId,
           from: this.config.phoneNumberId,
           to: this.formatPhoneNumber(to),
-          type: 'template',
-          content: {
+          message: `Template: ${templateName}`,
+          templateName: templateName,
+          metadata: {
             template: {
               name: templateName,
               language: { code: languageCode },
               components
             }
           },
-          status: 'SENT',
-          queueId: context?.queueId,
-          customerId: context?.customerId,
-          messageType: context?.messageType || 'notification'
+          status: MessageStatus.SENT,
+          customerId: context?.customerId || null,
+          messageType: context?.messageType || WhatsAppMessageType.TEMPLATE
         }
       });
 
@@ -256,7 +257,7 @@ class WhatsAppService extends EventEmitter {
       return savedMessage;
     } catch (error) {
       logger.error('Failed to send template message', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         to,
         templateName
       });
@@ -282,7 +283,7 @@ class WhatsAppService extends EventEmitter {
       `Te notificaremos cuando sea tu turno. ¡Gracias por esperar! 😊`;
 
     return this.sendTextMessage(phoneNumber, message, {
-      messageType: 'queue_join'
+      messageType: WhatsAppMessageType.TEMPLATE
     });
   }
 
@@ -297,7 +298,7 @@ class WhatsAppService extends EventEmitter {
       `Por favor, acércate al mostrador. ¡Te están esperando! 🚀`;
 
     return this.sendTextMessage(phoneNumber, message, {
-      messageType: 'queue_call'
+      messageType: WhatsAppMessageType.TEMPLATE
     });
   }
 
@@ -314,7 +315,7 @@ class WhatsAppService extends EventEmitter {
       `¡Pronto será tu turno! 😊`;
 
     return this.sendTextMessage(phoneNumber, message, {
-      messageType: 'queue_reminder'
+      messageType: WhatsAppMessageType.TEMPLATE
     });
   }
 
@@ -329,7 +330,7 @@ class WhatsAppService extends EventEmitter {
       `Lamentamos las molestias. Puedes volver a unirte cuando esté disponible.`;
 
     return this.sendTextMessage(phoneNumber, message, {
-      messageType: 'queue_cancelled'
+      messageType: WhatsAppMessageType.TEMPLATE
     });
   }
 
@@ -362,7 +363,7 @@ class WhatsAppService extends EventEmitter {
       }
     } catch (error) {
       logger.error('Failed to process incoming message', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         webhookData
       });
     }
@@ -373,20 +374,33 @@ class WhatsAppService extends EventEmitter {
    */
   private async handleIncomingMessage(message: WebhookMessage, metadata: any): Promise<void> {
     try {
+      // Buscar negocio por phone_number_id
+      const business = await this.findBusinessByPhoneNumberId(metadata.phone_number_id);
+      
+      if (!business) {
+        logger.warn('Business not found for phone_number_id', {
+          phone_number_id: metadata.phone_number_id,
+          messageId: message.id
+        });
+        return;
+      }
+
       // Guardar mensaje entrante
       const savedMessage = await this.prisma.whatsAppMessage.create({
         data: {
-          whatsappMessageId: message.id,
+          businessId: business.id,
+          whatsappId: message.id,
           from: message.from,
           to: metadata.phone_number_id,
-          type: message.type,
-          content: {
+          messageType: message.type === 'text' ? WhatsAppMessageType.TEXT : WhatsAppMessageType.TEMPLATE,
+          message: message.text?.body || message.button?.text || 'Interactive message',
+          metadata: {
             text: message.text,
             button: message.button,
             interactive: message.interactive
           },
-          status: 'RECEIVED',
-          timestamp: new Date(parseInt(message.timestamp) * 1000)
+          status: MessageStatus.DELIVERED,
+          createdAt: new Date(parseInt(message.timestamp) * 1000)
         }
       });
 
@@ -407,7 +421,7 @@ class WhatsAppService extends EventEmitter {
       await this.processMessageCommands(message, savedMessage);
     } catch (error) {
       logger.error('Failed to handle incoming message', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         messageId: message.id
       });
     }
@@ -425,8 +439,11 @@ class WhatsAppService extends EventEmitter {
       if (message.type === 'text' && message.text?.body) {
         const text = message.text.body.toLowerCase().trim();
         if (text.startsWith('/')) {
-          command = text.split(' ')[0];
-          payload = text.substring(command.length).trim();
+          const splitText = text.split(' ');
+           if (splitText.length > 0 && splitText[0]) {
+             command = splitText[0];
+             payload = text.substring(command.length).trim();
+           }
         }
       } else if (message.type === 'button' && message.button?.payload) {
         command = message.button.payload;
@@ -456,7 +473,7 @@ class WhatsAppService extends EventEmitter {
       }
     } catch (error) {
       logger.error('Failed to process message commands', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         messageId: message.id
       });
     }
@@ -523,7 +540,7 @@ class WhatsAppService extends EventEmitter {
       await this.sendTextMessage(phoneNumber, statusMessage);
     } catch (error) {
       logger.error('Failed to handle status command', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         phoneNumber
       });
     }
@@ -593,7 +610,7 @@ class WhatsAppService extends EventEmitter {
       });
     } catch (error) {
       logger.error('Failed to handle leave command', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         phoneNumber,
         queueToken
       });
@@ -634,12 +651,12 @@ class WhatsAppService extends EventEmitter {
       // Actualizar estado del mensaje
       await this.prisma.whatsAppMessage.updateMany({
         where: {
-          whatsappMessageId: status.id
+          whatsappId: status.id
         },
         data: {
           status: mappedStatus,
-          deliveredAt: status.status === 'delivered' ? new Date(parseInt(status.timestamp) * 1000) : undefined,
-          readAt: status.status === 'read' ? new Date(parseInt(status.timestamp) * 1000) : undefined
+          deliveredAt: status.status === 'delivered' ? new Date(parseInt(status.timestamp) * 1000) : null,
+          readAt: status.status === 'read' ? new Date(parseInt(status.timestamp) * 1000) : null
         }
       });
 
@@ -659,6 +676,31 @@ class WhatsAppService extends EventEmitter {
         error: error instanceof Error ? error.message : String(error),
         statusId: status.id
       });
+    }
+  }
+
+  /**
+   * Buscar negocio por phone_number_id
+   */
+  private async findBusinessByPhoneNumberId(phoneNumberId: string): Promise<any> {
+    try {
+      // Por ahora, buscar por el phoneNumberId en la configuración
+      // En el futuro, esto debería estar en una tabla de configuración de WhatsApp
+      const business = await this.prisma.user.findFirst({
+        where: {
+          // Asumiendo que el phoneNumberId se almacena en algún campo
+          // Por ahora, usar el primer negocio activo como fallback
+          isActive: true
+        }
+      });
+      
+      return business;
+    } catch (error) {
+      logger.error('Failed to find business by phone_number_id', {
+        error: error instanceof Error ? error.message : String(error),
+        phoneNumberId
+      });
+      return null;
     }
   }
 

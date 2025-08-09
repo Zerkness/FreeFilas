@@ -1,8 +1,9 @@
 import React from 'react'
-import { Layout, Card, Typography, Button, Space, Avatar, Dropdown } from 'antd'
+import { Layout, Typography, Button, Space, Avatar, Dropdown } from 'antd'
 import { UserOutlined, LogoutOutlined, SettingOutlined, BellOutlined } from '@ant-design/icons'
 import { useAuthStore } from '@/store/authStore'
 import { useNavigate } from 'react-router-dom'
+import QueueDashboard from '@/components/queue/QueueDashboard'
 
 const { Header, Content } = Layout
 const { Title, Text } = Typography
@@ -91,71 +92,7 @@ const DashboardPage: React.FC = () => {
             </Text>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card 
-              title="Filas Activas" 
-              className="hover:shadow-lg transition-shadow"
-              extra={<Button type="primary">Ver Todas</Button>}
-            >
-              <div className="text-center">
-                <Title level={1} className="!mb-2 !text-blue-600">
-                  0
-                </Title>
-                <Text className="text-gray-600">
-                  No hay filas activas
-                </Text>
-              </div>
-            </Card>
-            
-            <Card 
-              title="Clientes en Espera" 
-              className="hover:shadow-lg transition-shadow"
-              extra={<Button type="primary">Gestionar</Button>}
-            >
-              <div className="text-center">
-                <Title level={1} className="!mb-2 !text-green-600">
-                  0
-                </Title>
-                <Text className="text-gray-600">
-                  No hay clientes esperando
-                </Text>
-              </div>
-            </Card>
-            
-            <Card 
-              title="Clientes Atendidos Hoy" 
-              className="hover:shadow-lg transition-shadow"
-              extra={<Button type="primary">Ver Reporte</Button>}
-            >
-              <div className="text-center">
-                <Title level={1} className="!mb-2 !text-purple-600">
-                  0
-                </Title>
-                <Text className="text-gray-600">
-                  Ningún cliente atendido
-                </Text>
-              </div>
-            </Card>
-          </div>
-          
-          <div className="mt-8">
-            <Card title="Acciones Rápidas">
-              <Space wrap>
-                <Button type="primary" size="large">
-                  Crear Nueva Fila
-                </Button>
-                <Button size="large">
-                  Agregar Cliente
-                </Button>
-                <Button size="large">
-                  Ver Reportes
-                </Button>
-                <Button size="large">
-                  Configurar Negocio
-                </Button>
-              </Space>
-            </Card>
-          </div>
+          <QueueDashboard />
         </div>
       </Content>
     </Layout>

@@ -70,7 +70,7 @@ router.get('/webhook', (req: Request, res: Response) => {
       });
     }
   } catch (error) {
-    logger.error('WhatsApp webhook verification error', { error: error.message });
+    logger.error('WhatsApp webhook verification error', { error: error instanceof Error ? error.message : String(error) });
     res.status(500).json({
       success: false,
       error: {
@@ -129,7 +129,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
       });
     }
     
-    logger.error('WhatsApp webhook processing error', { error: error.message });
+    logger.error('WhatsApp webhook processing error', { error: error instanceof Error ? error.message : String(error) });
     
     // Still return 200 to avoid webhook retries
     res.status(200).json({
@@ -158,7 +158,7 @@ router.post('/send', async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    logger.error('Send WhatsApp message failed', { error: error.message });
+    logger.error('Send WhatsApp message failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,
@@ -199,7 +199,7 @@ router.get('/status', async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    logger.error('Get WhatsApp status failed', { error: error.message });
+    logger.error('Get WhatsApp status failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,
@@ -229,14 +229,14 @@ async function processMessages(value: any) {
         await whatsappService.handleIncomingMessage(message);
       } catch (error) {
         logger.error('Error processing WhatsApp message', { 
-          error: error.message, 
+          error: error instanceof Error ? error.message : String(error), 
           messageId: message.id,
           from: message.from 
         });
       }
     }
   } catch (error) {
-    logger.error('Error processing messages', { error: error.message });
+    logger.error('Error processing messages', { error: error instanceof Error ? error.message : String(error) });
   }
 }
 
@@ -264,7 +264,7 @@ async function processMessageStatus(value: any) {
       });
     }
   } catch (error) {
-    logger.error('Error processing message status', { error: error.message });
+    logger.error('Error processing message status', { error: error instanceof Error ? error.message : String(error) });
   }
 }
 
@@ -298,7 +298,7 @@ async function processTextMessage(from: string, text: string) {
         break;
     }
   } catch (error) {
-    logger.error('Error processing text message', { error: error.message });
+    logger.error('Error processing text message', { error: error instanceof Error ? error.message : String(error) });
   }
 }
 
@@ -329,7 +329,7 @@ router.post('/send-message', authenticateToken, async (req: Request, res: Respon
       message: 'Mensaje enviado exitosamente'
     });
   } catch (error) {
-    logger.error('Error sending WhatsApp message', { error: error.message });
+    logger.error('Error sending WhatsApp message', { error: error instanceof Error ? error.message : String(error) });
     res.status(500).json({
       success: false,
       error: {
@@ -367,7 +367,7 @@ router.post('/send-template', authenticateToken, async (req: Request, res: Respo
       message: 'Template enviado exitosamente'
     });
   } catch (error) {
-    logger.error('Error sending WhatsApp template', { error: error.message });
+    logger.error('Error sending WhatsApp template', { error: error instanceof Error ? error.message : String(error) });
     res.status(500).json({
       success: false,
       error: {
@@ -388,6 +388,16 @@ router.get('/messages/:phoneNumber', authenticateToken, async (req: Request, res
     const { phoneNumber } = req.params;
     const { limit = 50, offset = 0 } = req.query;
     
+    if (!phoneNumber) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'MISSING_PHONE_NUMBER',
+          message: 'Número de teléfono es requerido'
+        }
+      });
+    }
+    
     const messages = await prisma.whatsAppMessage.findMany({
       where: {
         OR: [
@@ -396,7 +406,7 @@ router.get('/messages/:phoneNumber', authenticateToken, async (req: Request, res
         ]
       },
       orderBy: {
-        timestamp: 'desc'
+        createdAt: 'desc'
       },
       take: parseInt(limit as string),
       skip: parseInt(offset as string)
@@ -408,8 +418,8 @@ router.get('/messages/:phoneNumber', authenticateToken, async (req: Request, res
       message: 'Historial de mensajes obtenido exitosamente'
     });
   } catch (error) {
-    logger.error('Error fetching message history', { error: error.message });
-    res.status(500).json({
+    logger.error('Error fetching message history', { error: error instanceof Error ? error.message : String(error) });
+    return res.status(500).json({
       success: false,
       error: {
         code: 'FETCH_MESSAGES_FAILED',
@@ -426,7 +436,7 @@ router.get('/messages/:phoneNumber', authenticateToken, async (req: Request, res
  */
 router.post('/notify-queue-join', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { phoneNumber, queueName, position, estimatedWaitTime } = req.body;
+    const { phoneNumber, queueName, position, estimatedWaitTime, queueToken } = req.body;
     
     if (!phoneNumber || !queueName || position === undefined) {
       return res.status(400).json({
@@ -438,11 +448,15 @@ router.post('/notify-queue-join', authenticateToken, async (req: Request, res: R
       });
     }
     
+    // TODO: Generar queueToken si no se proporciona
+    const token = queueToken || `QUEUE-${Date.now()}`;
+    
     await whatsappService.sendQueueJoinNotification(
       phoneNumber,
       queueName,
       position,
-      estimatedWaitTime
+      estimatedWaitTime,
+      token
     );
     
     res.status(200).json({
@@ -450,8 +464,8 @@ router.post('/notify-queue-join', authenticateToken, async (req: Request, res: R
       message: 'Notificación de unión a cola enviada'
     });
   } catch (error) {
-    logger.error('Error sending queue join notification', { error: error.message });
-    res.status(500).json({
+    logger.error('Error sending queue join notification', { error: error instanceof Error ? error.message : String(error) });
+    return res.status(500).json({
       success: false,
       error: {
         code: 'SEND_NOTIFICATION_FAILED',
@@ -480,19 +494,23 @@ router.post('/notify-queue-call', authenticateToken, async (req: Request, res: R
       });
     }
     
-    await whatsappService.sendQueueCallNotification(phoneNumber, queueName);
+    // TODO: Obtener businessName del usuario autenticado
+    const businessName = 'FreeFilas'; // Valor temporal
+    await whatsappService.sendQueueCallNotification(phoneNumber, queueName, businessName);
     
     res.status(200).json({
       success: true,
       message: 'Notificación de llamada enviada'
     });
   } catch (error) {
-    logger.error('Error sending queue call notification', { error: error.message });
-    res.status(500).json({
+    logger.error('Error sending queue call notification', { 
+      error: error instanceof Error ? error.message : String(error) 
+    });
+    return res.status(500).json({
       success: false,
       error: {
-        code: 'SEND_CALL_NOTIFICATION_FAILED',
-        message: 'Error al enviar notificación de llamada'
+        code: 'NOTIFICATION_ERROR',
+        message: 'Error al enviar notificación'
       }
     });
   }

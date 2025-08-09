@@ -11,7 +11,7 @@ export const validate = (schema: {
   query?: ZodSchema;
   params?: ZodSchema;
 }) => {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     try {
       // Validate request body
       if (schema.body) {
@@ -44,7 +44,7 @@ export const validate = (schema: {
           errors: validationErrors
         });
 
-        return res.status(400).json({
+        res.status(400).json({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
@@ -52,10 +52,11 @@ export const validate = (schema: {
             details: validationErrors
           }
         });
+        return;
       }
 
       logger.error('Unexpected validation error', {
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         endpoint: req.originalUrl
       });
 

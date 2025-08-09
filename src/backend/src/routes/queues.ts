@@ -40,6 +40,20 @@ router.patch('/:id/status', authenticateToken, QueueController.updateQueueStatus
 router.post('/:id/customers', authenticateToken, QueueController.addCustomer);
 
 /**
+ * @route POST /api/queues/:id/call-next
+ * @desc Call next customer in queue
+ * @access Private
+ */
+router.post('/:id/call-next', authenticateToken, QueueController.callNextCustomer);
+
+/**
+ * @route POST /api/queues/customers/:customerId/serve
+ * @desc Mark customer as served
+ * @access Private
+ */
+router.post('/customers/:customerId/serve', authenticateToken, QueueController.serveCustomer);
+
+/**
  * @route PATCH /api/queues/customers/:customerId/status
  * @desc Update customer status
  * @access Private

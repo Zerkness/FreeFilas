@@ -56,14 +56,14 @@ router.get('/', async (req: Request, res: Response) => {
     
     res.status(200).json(healthData);
   } catch (error) {
-    logger.error('Health check failed', { error: error.message });
+    logger.error('Health check failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(503).json({
       success: false,
       error: {
         code: 'HEALTH_CHECK_FAILED',
         message: 'Servicio temporalmente no disponible',
-        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        details: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.message : String(error)) : undefined
       },
       data: {
         status: 'unhealthy',
@@ -103,7 +103,7 @@ router.get('/detailed', async (req: Request, res: Response) => {
       await prisma.$queryRaw`SELECT 1`;
       checks.database = true;
     } catch (error) {
-      logger.warn('Database health check failed', { error: error.message });
+      logger.warn('Database health check failed', { error: error instanceof Error ? error.message : String(error) });
     }
     
     // Redis check (if configured)
@@ -112,7 +112,7 @@ router.get('/detailed', async (req: Request, res: Response) => {
         // TODO: Implement Redis health check when Redis client is available
         checks.redis = true;
       } catch (error) {
-        logger.warn('Redis health check failed', { error: error.message });
+        logger.warn('Redis health check failed', { error: error instanceof Error ? error.message : String(error) });
       }
     } else {
       checks.redis = true; // Not configured, so consider it healthy
@@ -124,7 +124,7 @@ router.get('/detailed', async (req: Request, res: Response) => {
         // TODO: Implement WhatsApp API health check
         checks.whatsapp = true;
       } catch (error) {
-        logger.warn('WhatsApp health check failed', { error: error.message });
+        logger.warn('WhatsApp health check failed', { error: error instanceof Error ? error.message : String(error) });
       }
     } else {
       checks.whatsapp = true; // Not configured, so consider it healthy
@@ -150,7 +150,7 @@ router.get('/detailed', async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    logger.error('Detailed health check failed', { error: error.message });
+    logger.error('Detailed health check failed', { error: error instanceof Error ? error.message : String(error) });
     
     res.status(500).json({
       success: false,

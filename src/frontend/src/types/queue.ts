@@ -102,46 +102,45 @@ export interface QueueMetadata {
 export interface PeakHour {
   hour: number // 0-23
   averageCount: number
-  dayOfWeek?: number // optional, for weekly patterns
+  maxCount: number
 }
 
 export interface CustomerMetadata {
   source: CustomerSource
-  device?: string
-  userAgent?: string
-  ipAddress?: string
-  referrer?: string
-  utmParams?: {
-    source?: string
-    medium?: string
-    campaign?: string
-    term?: string
-    content?: string
-  }
-  customData?: Record<string, any>
+  referralCode?: string
+  loyaltyPoints?: number
+  previousVisits: number
+  averageWaitTime?: number
+  averageServiceTime?: number
+  preferredContactMethod?: NotificationChannel
+  tags: string[]
+  notes: string[]
+  customData: Record<string, any>
 }
 
 export interface CustomerNotification {
   id: string
+  customerId: string
   type: NotificationType
   channel: NotificationChannel
   status: NotificationStatus
   message: string
-  scheduledAt?: string
+  scheduledAt: string
   sentAt?: string
   deliveredAt?: string
   readAt?: string
+  failedAt?: string
   errorMessage?: string
-  retryCount: number
-  metadata?: Record<string, any>
+  metadata: Record<string, any>
+  createdAt: string
+  updatedAt: string
 }
 
-// Enums
 export enum QueueStatus {
   ACTIVE = 'active',
   PAUSED = 'paused',
   CLOSED = 'closed',
-  ARCHIVED = 'archived'
+  MAINTENANCE = 'maintenance'
 }
 
 export enum CustomerStatus {
@@ -149,8 +148,9 @@ export enum CustomerStatus {
   CALLED = 'called',
   BEING_SERVED = 'being_served',
   COMPLETED = 'completed',
+  NO_SHOW = 'no_show',
   CANCELLED = 'cancelled',
-  NO_SHOW = 'no_show'
+  LEFT = 'left'
 }
 
 export enum CustomerPriority {
@@ -161,27 +161,28 @@ export enum CustomerPriority {
 }
 
 export enum CustomerSource {
+  WALK_IN = 'walk_in',
+  ONLINE = 'online',
+  PHONE = 'phone',
   WHATSAPP = 'whatsapp',
-  WEB = 'web',
-  QR_CODE = 'qr_code',
-  STAFF = 'staff',
-  API = 'api'
+  REFERRAL = 'referral',
+  LOYALTY = 'loyalty'
 }
 
 export enum NotificationType {
-  WELCOME = 'welcome',
+  QUEUE_JOINED = 'queue_joined',
   POSITION_UPDATE = 'position_update',
-  REMINDER = 'reminder',
-  CALL_NOTIFICATION = 'call_notification',
-  COMPLETION = 'completion',
-  CANCELLATION = 'cancellation',
-  NO_SHOW = 'no_show'
+  CALL_SOON = 'call_soon',
+  NOW_SERVING = 'now_serving',
+  MISSED_CALL = 'missed_call',
+  QUEUE_CLOSED = 'queue_closed',
+  CUSTOM = 'custom'
 }
 
 export enum NotificationChannel {
-  WHATSAPP = 'whatsapp',
   SMS = 'sms',
   EMAIL = 'email',
+  WHATSAPP = 'whatsapp',
   PUSH = 'push',
   IN_APP = 'in_app'
 }
@@ -195,21 +196,21 @@ export enum NotificationStatus {
   CANCELLED = 'cancelled'
 }
 
-// API Request/Response types
+// API Request/Response Types
 export interface CreateQueueData {
   name: string
   description?: string
   maxCapacity: number
-  estimatedServiceTime: number
+  estimatedWaitTime: number
   settings?: Partial<QueueSettings>
 }
 
 export interface UpdateQueueData {
   name?: string
   description?: string
-  maxCapacity?: number
-  estimatedServiceTime?: number
   status?: QueueStatus
+  maxCapacity?: number
+  estimatedWaitTime?: number
   settings?: Partial<QueueSettings>
 }
 
@@ -217,11 +218,10 @@ export interface JoinQueueData {
   name: string
   phone: string
   email?: string
+  priority?: CustomerPriority
   partySize?: number
   specialRequests?: string
   customFields?: Record<string, any>
-  source?: CustomerSource
-  metadata?: Partial<CustomerMetadata>
 }
 
 export interface UpdateCustomerData {
@@ -230,20 +230,19 @@ export interface UpdateCustomerData {
   email?: string
   status?: CustomerStatus
   priority?: CustomerPriority
-  position?: number
   notes?: string
   customFields?: Record<string, any>
 }
 
+// Analytics Types
 export interface QueueStatsResponse {
   totalQueues: number
   activeQueues: number
   totalCustomers: number
-  waitingCustomers: number
-  servedToday: number
   averageWaitTime: number
-  averageServiceTime: number
-  peakHours: PeakHour[]
+  totalServed: number
+  totalCancelled: number
+  totalNoShows: number
 }
 
 export interface QueueAnalytics {
@@ -256,26 +255,25 @@ export interface QueueAnalytics {
 
 export interface QueueMetrics {
   totalCustomers: number
-  servedCustomers: number
-  cancelledCustomers: number
-  noShowCustomers: number
   averageWaitTime: number
   averageServiceTime: number
+  completionRate: number
+  noShowRate: number
+  cancellationRate: number
+  peakHours: PeakHour[]
   customerSatisfaction?: number
-  throughput: number // customers per hour
-  utilizationRate: number // percentage
 }
 
 export interface QueueTrends {
-  customerFlow: DataPoint[]
-  waitTimes: DataPoint[]
-  serviceTimes: DataPoint[]
+  waitTime: DataPoint[]
+  customerCount: DataPoint[]
+  completionRate: DataPoint[]
   satisfaction: DataPoint[]
 }
 
 export interface QueueComparisons {
   previousPeriod: QueueMetrics
-  percentageChanges: Record<keyof QueueMetrics, number>
+  percentageChange: Record<string, number>
 }
 
 export interface DataPoint {
@@ -285,21 +283,20 @@ export interface DataPoint {
 }
 
 export enum AnalyticsPeriod {
-  TODAY = 'today',
-  YESTERDAY = 'yesterday',
-  LAST_7_DAYS = 'last_7_days',
-  LAST_30_DAYS = 'last_30_days',
-  THIS_MONTH = 'this_month',
-  LAST_MONTH = 'last_month',
-  CUSTOM = 'custom'
+  HOUR = 'hour',
+  DAY = 'day',
+  WEEK = 'week',
+  MONTH = 'month',
+  QUARTER = 'quarter',
+  YEAR = 'year'
 }
 
-// Form data types
+// Form Data Types
 export interface QueueFormData {
   name: string
   description: string
   maxCapacity: number
-  estimatedServiceTime: number
+  estimatedWaitTime: number
   allowJoinWhenFull: boolean
   requirePhoneVerification: boolean
   maxWaitTime: number
@@ -311,13 +308,14 @@ export interface QueueFormData {
 export interface CustomerFormData {
   name: string
   phone: string
-  email: string
-  partySize: number
-  specialRequests: string
+  email?: string
   priority: CustomerPriority
+  partySize?: number
+  specialRequests?: string
 }
 
 export interface JoinQueueFormData {
+  queueId: string
   name: string
   phone: string
   email?: string
@@ -326,7 +324,7 @@ export interface JoinQueueFormData {
   acceptTerms: boolean
 }
 
-// Real-time event types
+// WebSocket Event Types
 export interface QueueUpdateEvent {
   type: 'queue_updated'
   queueId: string
@@ -339,7 +337,6 @@ export interface CustomerUpdateEvent {
   queueId: string
   customerId: string
   customer: QueueCustomer
-  previousStatus?: CustomerStatus
   timestamp: string
 }
 

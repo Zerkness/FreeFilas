@@ -153,8 +153,13 @@ export const gracefulShutdown = async (): Promise<void> => {
 // Database metrics helper
 export const getDatabaseMetrics = async () => {
   try {
-    const metrics = await prisma.$metrics.json();
-    return metrics;
+    // Note: $metrics is not available in all Prisma versions
+    // Return basic connection info instead
+    await prisma.$queryRaw`SELECT 1`;
+    return {
+      status: 'connected',
+      timestamp: new Date().toISOString()
+    };
   } catch (error) {
     logger.error('Failed to get database metrics', { error });
     return null;
