@@ -1,0 +1,248 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model - Business owners
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  password          String
+  businessName      String
+  phoneNumber       String
+  whatsappNumber    String   @unique
+  plan              Plan     @default(FREE)
+  isActive          Boolean  @default(true)
+  emailVerified     Boolean  @default(false)
+  whatsappVerified  Boolean  @default(false)
+  
+  // Business settings
+  settings          Json?    // BusinessSettings as JSON
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  lastLoginAt       DateTime?
+  
+  // Relations
+  queues            Queue[]
+  whatsappMessages  WhatsAppMessage[]
+  subscriptions     Subscription[]
+  analytics         Analytics[]
+  
+  @@map("users")
+}
+
+// Queue model - Virtual queues
+model Queue {
+  id                    String      @id @default(cuid())
+  businessId            String
+  name                  String
+  description           String?
+  status                QueueStatus @default(ACTIVE)
+  maxSize               Int         @default(50)
+  currentSize           Int         @default(0)
+  estimatedServiceTime  Int         @default(15) // minutes
+  
+  // Queue settings
+  settings              Json?       // QueueSettings as JSON
+  
+  // Timestamps
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  
+  // Relations
+  business              User        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customers             QueueCustomer[]
+  
+  @@map("queues")
+}
+
+// QueueCustomer model - Customers in queues
+model QueueCustomer {
+  id                String         @id @default(cuid())
+  queueId           String
+  name              String
+  phoneNumber       String
+  position          Int
+  status            CustomerStatus @default(WAITING)
+  estimatedWaitTime Int            // minutes
+  queueToken        String         @unique // For customer reference
+  notes             String?
+  
+  // Timestamps
+  joinedAt          DateTime       @default(now())
+  calledAt          DateTime?
+  servedAt          DateTime?
+  leftAt            DateTime?
+  updatedAt         DateTime       @updatedAt
+  
+  // Relations
+  queue             Queue          @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  
+  @@map("queue_customers")
+}
+
+// WhatsAppMessage model - Message history
+model WhatsAppMessage {
+  id            String            @id @default(cuid())
+  businessId    String
+  customerId    String?
+  from          String
+  to            String
+  message       String
+  messageType   WhatsAppMessageType @default(TEXT)
+  status        MessageStatus     @default(SENT)
+  whatsappId    String?           // WhatsApp message ID
+  templateName  String?           // If using template
+  
+  // Metadata
+  metadata      Json?             // Additional message data
+  
+  // Timestamps
+  createdAt     DateTime          @default(now())
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  
+  // Relations
+  business      User              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  
+  @@map("whatsapp_messages")
+}
+
+// Subscription model - User plans and billing
+model Subscription {
+  id                String             @id @default(cuid())
+  userId            String
+  plan              Plan
+  status            SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean           @default(false)
+  
+  // Billing
+  amount            Decimal           @db.Decimal(10, 2)
+  currency          String            @default("CLP")
+  paymentMethod     String?
+  
+  // Timestamps
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  canceledAt        DateTime?
+  
+  // Relations
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("subscriptions")
+}
+
+// Analytics model - Usage analytics
+model Analytics {
+  id                String   @id @default(cuid())
+  userId            String
+  date              DateTime @db.Date
+  
+  // Metrics
+  totalCustomers    Int      @default(0)
+  totalQueues       Int      @default(0)
+  averageWaitTime   Int      @default(0) // minutes
+  peakHourStart     String?  // HH:mm format
+  peakHourEnd       String?  // HH:mm format
+  customersSatisfaction Float? @db.Real
+  
+  // WhatsApp metrics
+  whatsappMessages  Int      @default(0)
+  whatsappDelivered Int      @default(0)
+  whatsappRead      Int      @default(0)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, date])
+  @@map("analytics")
+}
+
+// Enums
+enum Plan {
+  FREE
+  PRO
+  BUSINESS
+  ENTERPRISE
+}
+
+enum QueueStatus {
+  ACTIVE
+  PAUSED
+  CLOSED
+}
+
+enum CustomerStatus {
+  WAITING
+  CALLED
+  SERVED
+  LEFT
+  NO_SHOW
+}
+
+enum WhatsAppMessageType {
+  TEXT
+  TEMPLATE
+  INTERACTIVE
+  IMAGE
+  DOCUMENT
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  UNPAID
+}
+
+// Indexes for performance
+// User indexes
+// @@index([email])
+// @@index([whatsappNumber])
+// @@index([plan])
+// @@index([isActive])
+
+// Queue indexes
+// @@index([businessId])
+// @@index([status])
+// @@index([createdAt])
+
+// QueueCustomer indexes
+// @@index([queueId])
+// @@index([phoneNumber])
+// @@index([status])
+// @@index([position])
+// @@index([joinedAt])
+
+// WhatsAppMessage indexes
+// @@index([businessId])
+// @@index([from])
+// @@index([to])
+// @@index([createdAt])
+// @@index([status])
+
+// Analytics indexes
+// @@index([userId, date])
+// @@index([date])

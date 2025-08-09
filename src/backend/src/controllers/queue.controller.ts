@@ -1,0 +1,511 @@
+import { Request, Response } from 'express';
+import { z } from 'zod';
+import { QueueModel } from '../models';
+import { ApiResponse, CreateQueueRequest, AddCustomerRequest, UpdateQueueStatusRequest, UpdateCustomerStatusRequest } from '../types';
+import { logger } from '../utils/logger';
+
+// Validation schemas
+const createQueueSchema = z.object({
+  name: z.string().min(2, 'Queue name must be at least 2 characters'),
+  maxSize: z.number().min(1, 'Max size must be at least 1').max(1000, 'Max size cannot exceed 1000'),
+  estimatedWaitTime: z.number().min(1, 'Estimated wait time must be at least 1 minute')
+});
+
+const updateQueueStatusSchema = z.object({
+  status: z.enum(['active', 'paused', 'closed'], {
+    errorMap: () => ({ message: 'Status must be active, paused, or closed' })
+  })
+});
+
+const addCustomerSchema = z.object({
+  name: z.string().min(2, 'Customer name must be at least 2 characters'),
+  phoneNumber: z.string().min(10, 'Phone number must be at least 10 characters')
+});
+
+const updateCustomerStatusSchema = z.object({
+  status: z.enum(['waiting', 'called', 'served', 'left'], {
+    errorMap: () => ({ message: 'Status must be waiting, called, served, or left' })
+  })
+});
+
+export class QueueController {
+  static async getQueues(req: Request, res: Response): Promise<void> {
+    try {
+      const businessId = req.user?.id;
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const queues = await QueueModel.findByBusinessId(businessId);
+
+      res.status(200).json({
+        success: true,
+        data: queues,
+        message: 'Queues retrieved successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      logger.error('Get queues error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while retrieving queues',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async getQueue(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const businessId = req.user?.id;
+
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const queue = await QueueModel.findById(id);
+      if (!queue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      // Check if queue belongs to the authenticated user
+      if (queue.businessId !== businessId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden',
+          message: 'You do not have permission to access this queue',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: queue,
+        message: 'Queue retrieved successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      logger.error('Get queue error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while retrieving the queue',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async createQueue(req: Request, res: Response): Promise<void> {
+    try {
+      const businessId = req.user?.id;
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const validatedData = createQueueSchema.parse(req.body) as CreateQueueRequest;
+
+      const queue = await QueueModel.create(businessId, validatedData);
+
+      logger.info('Queue created successfully', { queueId: queue.id, businessId });
+
+      res.status(201).json({
+        success: true,
+        data: queue,
+        message: 'Queue created successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation error',
+          message: error.errors[0].message,
+          timestamp: new Date().toISOString(),
+          details: error.errors
+        } as ApiResponse);
+        return;
+      }
+
+      logger.error('Create queue error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while creating the queue',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async updateQueueStatus(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const businessId = req.user?.id;
+
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const validatedData = updateQueueStatusSchema.parse(req.body) as UpdateQueueStatusRequest;
+
+      // Check if queue exists and belongs to user
+      const existingQueue = await QueueModel.findById(id);
+      if (!existingQueue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      if (existingQueue.businessId !== businessId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden',
+          message: 'You do not have permission to modify this queue',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const queue = await QueueModel.updateStatus(id, validatedData.status);
+
+      logger.info('Queue status updated', { queueId: id, status: validatedData.status, businessId });
+
+      res.status(200).json({
+        success: true,
+        data: queue,
+        message: 'Queue status updated successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation error',
+          message: error.errors[0].message,
+          timestamp: new Date().toISOString(),
+          details: error.errors
+        } as ApiResponse);
+        return;
+      }
+
+      logger.error('Update queue status error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while updating the queue status',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async addCustomer(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const businessId = req.user?.id;
+
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const validatedData = addCustomerSchema.parse(req.body) as AddCustomerRequest;
+
+      // Check if queue exists and belongs to user
+      const queue = await QueueModel.findById(id);
+      if (!queue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      if (queue.businessId !== businessId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden',
+          message: 'You do not have permission to add customers to this queue',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      // Check if queue is active
+      if (queue.status !== 'active') {
+        res.status(400).json({
+          success: false,
+          error: 'Queue not active',
+          message: 'Cannot add customers to an inactive queue',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      // Check if queue is full
+      if (queue.customers.length >= queue.maxSize) {
+        res.status(400).json({
+          success: false,
+          error: 'Queue is full',
+          message: 'Cannot add more customers, queue has reached maximum capacity',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const customer = await QueueModel.addCustomer(id, validatedData);
+
+      logger.info('Customer added to queue', { customerId: customer.id, queueId: id, businessId });
+
+      res.status(201).json({
+        success: true,
+        data: customer,
+        message: 'Customer added to queue successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation error',
+          message: error.errors[0].message,
+          timestamp: new Date().toISOString(),
+          details: error.errors
+        } as ApiResponse);
+        return;
+      }
+
+      logger.error('Add customer error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while adding the customer',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async updateCustomerStatus(req: Request, res: Response): Promise<void> {
+    try {
+      const { customerId } = req.params;
+      const businessId = req.user?.id;
+
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const validatedData = updateCustomerStatusSchema.parse(req.body) as UpdateCustomerStatusRequest;
+
+      const customer = await QueueModel.updateCustomerStatus(customerId, validatedData.status);
+      if (!customer) {
+        res.status(404).json({
+          success: false,
+          error: 'Customer not found',
+          message: 'The requested customer does not exist',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      // Verify the queue belongs to the authenticated user
+      const queue = await QueueModel.findById(customer.queueId);
+      if (!queue || queue.businessId !== businessId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden',
+          message: 'You do not have permission to modify this customer',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      logger.info('Customer status updated', { customerId, status: validatedData.status, businessId });
+
+      res.status(200).json({
+        success: true,
+        data: customer,
+        message: 'Customer status updated successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation error',
+          message: error.errors[0].message,
+          timestamp: new Date().toISOString(),
+          details: error.errors
+        } as ApiResponse);
+        return;
+      }
+
+      logger.error('Update customer status error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while updating the customer status',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async getQueueStats(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const businessId = req.user?.id;
+
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      // Check if queue exists and belongs to user
+      const queue = await QueueModel.findById(id);
+      if (!queue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      if (queue.businessId !== businessId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden',
+          message: 'You do not have permission to access this queue',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      const stats = await QueueModel.getQueueStats(id);
+
+      res.status(200).json({
+        success: true,
+        data: stats,
+        message: 'Queue statistics retrieved successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      logger.error('Get queue stats error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while retrieving queue statistics',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+
+  static async deleteQueue(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const businessId = req.user?.id;
+
+      if (!businessId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized',
+          message: 'User not authenticated',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      // Check if queue exists and belongs to user
+      const queue = await QueueModel.findById(id);
+      if (!queue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      if (queue.businessId !== businessId) {
+        res.status(403).json({
+          success: false,
+          error: 'Forbidden',
+          message: 'You do not have permission to delete this queue',
+          timestamp: new Date().toISOString()
+        } as ApiResponse);
+        return;
+      }
+
+      await QueueModel.delete(id);
+
+      logger.info('Queue deleted', { queueId: id, businessId });
+
+      res.status(200).json({
+        success: true,
+        message: 'Queue deleted successfully',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    } catch (error) {
+      logger.error('Delete queue error', { error: error instanceof Error ? error.message : error });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while deleting the queue',
+        timestamp: new Date().toISOString()
+      } as ApiResponse);
+    }
+  }
+}

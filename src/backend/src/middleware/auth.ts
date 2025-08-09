@@ -1,0 +1,201 @@
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { UserModel } from '../models';
+import { logger } from '../utils/logger';
+import { getEnv } from '../config/env';
+import { User } from '../types';
+
+// Note: User interface is extended in types/express.d.ts
+
+/**
+ * Authentication middleware
+ * Verifies JWT token and attaches user to request
+ */
+export const authenticateToken = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<any> => {
+  try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'NO_TOKEN',
+          message: 'Token de acceso requerido'
+        }
+      });
+    }
+
+    // Verify JWT token
+    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as { userId: string; email: string };
+    
+    if (!decoded || !decoded.userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid token',
+        message: 'Token invalido',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Get user from database
+    const user = await UserModel.findById(decoded.userId);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: 'User not found',
+        message: 'Usuario no encontrado',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Attach user to request
+    req.user = user;
+
+    logger.info('User authenticated', {
+      userId: user.id,
+      email: user.email,
+      endpoint: req.originalUrl
+    });
+
+    next();
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid token',
+        message: 'Token invalido o expirado',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    if (error instanceof jwt.TokenExpiredError) {
+      return res.status(401).json({
+        success: false,
+        error: 'Token expired',
+        message: 'Token expirado',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    logger.error('Authentication error', {
+      error: error instanceof Error ? error.message : error,
+      endpoint: req.originalUrl
+    });
+
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error',
+      message: 'Error de autenticacion',
+      timestamp: new Date().toISOString()
+    });
+  }
+};
+
+/**
+ * Optional authentication middleware
+ * Attaches user to request if token is provided, but doesn't require it
+ */
+export const optionalAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) {
+      return next(); // Continue without user
+    }
+
+    // Try to verify token
+    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as any;
+    
+    if (decoded && decoded.userId) {
+      const user = await UserModel.findById(decoded.userId);
+
+      if (user) {
+        req.user = user;
+      }
+    }
+
+    next();
+  } catch (error) {
+    // Ignore auth errors in optional auth
+    next();
+  }
+};
+
+/**
+ * Role-based authorization middleware
+ * Requires specific role(s) to access endpoint
+ */
+export const requireRole = (roles: string | string[]) => {
+  return (req: Request, res: Response, next: NextFunction): any => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'AUTHENTICATION_REQUIRED',
+          message: 'Autenticacion requerida'
+        }
+      });
+    }
+
+    const userRole = (req.user as any).role;
+    const allowedRoles = Array.isArray(roles) ? roles : [roles];
+
+    if (!userRole || !allowedRoles.includes(userRole)) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'INSUFFICIENT_PERMISSIONS',
+          message: 'Permisos insuficientes para acceder a este recurso'
+        }
+      });
+    }
+
+    next();
+  };
+};
+
+/**
+ * Business ownership middleware
+ * Ensures user can only access their own business data
+ */
+export const requireBusinessAccess = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): any => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      error: {
+        code: 'AUTHENTICATION_REQUIRED',
+        message: 'Autenticacion requerida'
+      }
+    });
+  }
+
+  if (!(req.user as any).businessId) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'NO_BUSINESS_ACCESS',
+        message: 'Usuario no asociado a ningun negocio'
+      }
+    });
+  }
+
+  // Add businessId to request params for easy access
+  req.params.businessId = (req.user as any).businessId;
+
+  next();
+};

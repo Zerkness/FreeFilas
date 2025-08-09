@@ -1,0 +1,156 @@
+import React from 'react'
+import { Form, Button, Checkbox, Row, Col, Card, Typography, Divider } from 'antd'
+import { UserOutlined, LockOutlined } from '@ant-design/icons'
+import { useAuthStore } from '@/store/authStore'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useForm } from '@/hooks/useForm'
+import { useNotification } from '@/hooks/useNotification'
+import { InputField } from '@/components/common/FormField'
+import { validateEmail, validatePassword } from '@/utils/validation'
+import * as yup from 'yup'
+
+const { Title, Text } = Typography;
+
+interface LoginFormData {
+  email: string
+  password: string
+  remember: boolean
+}
+
+const loginSchema = yup.object().shape({
+  email: yup
+    .string()
+    .required('El correo electrónico es requerido')
+    .test('email', 'Ingresa un correo electrónico válido', validateEmail),
+  password: yup
+    .string()
+    .required('La contraseña es requerida')
+    .test('password', 'La contraseña debe tener al menos 8 caracteres', validatePassword),
+  remember: yup.boolean()
+})
+
+interface LoginFormProps {
+  onSuccess?: () => void;
+}
+
+export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
+  const login = useAuthStore((state) => state.login)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { success } = useNotification()
+
+  const from = location.state?.from?.pathname || '/dashboard'
+
+  const {
+    control,
+    handleSubmit,
+    isSubmitting,
+    errors,
+    watch
+  } = useForm<LoginFormData>({
+    defaultValues: {
+      email: '',
+      password: '',
+      remember: false
+    },
+    onSubmit: async (data) => {
+      await login(data.email, data.password)
+      success('Inicio de sesión exitoso')
+      
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        navigate(from, { replace: true })
+      }
+    },
+    successMessage: 'Bienvenido de vuelta'
+  })
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background-light px-4">
+      <Card 
+         className="w-full max-w-md shadow-lg"
+         styles={{ body: { padding: '2rem' } }}
+       >
+        <div className="text-center mb-8">
+          <Title level={2} className="!mb-2 text-text-primary">
+            Iniciar Sesión
+          </Title>
+          <Text className="text-text-secondary">
+            Accede a tu cuenta de FreeFilas
+          </Text>
+        </div>
+
+        <Form layout="vertical" size="large">
+          <InputField
+            name="email"
+            label="Correo electrónico"
+            control={control}
+            error={errors.email}
+            type="email"
+            placeholder="correo@ejemplo.com"
+            prefix={<UserOutlined />}
+            required
+          />
+
+          <InputField
+            name="password"
+            label="Contraseña"
+            control={control}
+            error={errors.password}
+            type="password"
+            placeholder="Contraseña"
+            prefix={<LockOutlined />}
+            required
+          />
+
+          <Form.Item>
+            <Row justify="space-between" align="middle">
+              <Col>
+                <Form.Item name="remember" valuePropName="checked" noStyle>
+                  <Checkbox>Recordarme</Checkbox>
+                </Form.Item>
+              </Col>
+              <Col>
+                <Link to="/forgot-password" className="text-primary hover:text-primary-dark">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </Col>
+            </Row>
+          </Form.Item>
+
+          <Form.Item className="mb-4">
+            <Button
+              type="primary"
+              onClick={handleSubmit}
+              loading={isSubmitting}
+              block
+              size="large"
+              className="h-12 font-medium"
+            >
+              Iniciar Sesión
+            </Button>
+          </Form.Item>
+        </Form>
+
+        <Divider className="my-6">
+          <Text className="text-text-secondary text-sm">¿No tienes cuenta?</Text>
+        </Divider>
+
+        <div className="text-center">
+          <Text className="text-text-secondary">
+            ¿Nuevo en FreeFilas?{' '}
+            <Link 
+              to="/register" 
+              className="text-primary hover:text-blue-600 font-medium"
+            >
+              Crear cuenta
+            </Link>
+          </Text>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+export default LoginForm;
