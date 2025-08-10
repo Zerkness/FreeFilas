@@ -5,6 +5,7 @@ declare global {
     interface Request {
       user?: User;
       businessId?: string;
+      rawBody?: string;
     }
   }
 }

@@ -53,7 +53,8 @@ class AuthService extends EventEmitter {
     super();
     this.prisma = new PrismaClient();
     this.jwtSecret = process.env.JWT_SECRET || 'your-secret-key';
-    this.jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-key';
+    this.jwtRefreshSecret =
+      process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-key';
     this.jwtExpiresIn = process.env.JWT_EXPIRES_IN || '24h';
     this.jwtRefreshExpiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
   }
@@ -68,7 +69,7 @@ class AuthService extends EventEmitter {
     try {
       // Verificar si el email ya existe
       const existingUser = await this.prisma.user.findUnique({
-        where: { email: data.email }
+        where: { email: data.email },
       });
 
       if (existingUser) {
@@ -77,7 +78,7 @@ class AuthService extends EventEmitter {
 
       // Verificar si el nombre del negocio ya existe
       const existingBusiness = await this.prisma.user.findFirst({
-        where: { businessName: data.businessName }
+        where: { businessName: data.businessName },
       });
 
       if (existingBusiness) {
@@ -100,21 +101,21 @@ class AuthService extends EventEmitter {
             notifications: {
               email: true,
               whatsapp: true,
-              push: true
+              push: true,
             },
             business: {
               timezone: 'America/Mexico_City',
               currency: 'MXN',
-              language: 'es'
+              language: 'es',
             },
             queue: {
               defaultMaxSize: 50,
               defaultServiceTime: 15,
               autoAdvance: false,
-              allowCustomerLeave: true
-            }
-          }
-        }
+              allowCustomerLeave: true,
+            },
+          },
+        },
       });
 
       // Crear suscripción gratuita por defecto
@@ -126,8 +127,8 @@ class AuthService extends EventEmitter {
           currentPeriodStart: new Date(),
           currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 días
           amount: 0,
-          currency: 'CLP'
-        }
+          currency: 'CLP',
+        },
       });
 
       // Generar tokens
@@ -139,24 +140,24 @@ class AuthService extends EventEmitter {
       logger.info('User registered successfully', {
         userId: user.id,
         email: data.email,
-        businessName: data.businessName
+        businessName: data.businessName,
       });
 
       // Emit event
       this.emit('userRegistered', {
         user: userProfile,
-        tokens
+        tokens,
       });
 
       return {
         user: userProfile,
-        tokens
+        tokens,
       };
     } catch (error) {
       logger.error('Failed to register user', {
         error: error instanceof Error ? error.message : String(error),
         email: data.email,
-        businessName: data.businessName
+        businessName: data.businessName,
       });
       throw error;
     }
@@ -178,10 +179,10 @@ class AuthService extends EventEmitter {
             select: {
               plan: true,
               status: true,
-              currentPeriodEnd: true
-            }
-          }
-        }
+              currentPeriodEnd: true,
+            },
+          },
+        },
       });
 
       if (!user) {
@@ -189,7 +190,10 @@ class AuthService extends EventEmitter {
       }
 
       // Verificar contraseña
-      const isPasswordValid = await bcrypt.compare(data.password, user.password);
+      const isPasswordValid = await bcrypt.compare(
+        data.password,
+        user.password
+      );
       if (!isPasswordValid) {
         throw new Error('Credenciales inválidas');
       }
@@ -203,8 +207,8 @@ class AuthService extends EventEmitter {
       await this.prisma.user.update({
         where: { id: user.id },
         data: {
-          lastLoginAt: new Date()
-        }
+          lastLoginAt: new Date(),
+        },
       });
 
       // Generar tokens
@@ -215,23 +219,23 @@ class AuthService extends EventEmitter {
 
       logger.info('User logged in successfully', {
         userId: user.id,
-        email: data.email
+        email: data.email,
       });
 
       // Emit event
       this.emit('userLoggedIn', {
         user: userProfile,
-        tokens
+        tokens,
       });
 
       return {
         user: userProfile,
-        tokens
+        tokens,
       };
     } catch (error) {
       logger.error('Failed to login user', {
         error: error instanceof Error ? error.message : String(error),
-        email: data.email
+        email: data.email,
       });
       throw error;
     }
@@ -243,11 +247,14 @@ class AuthService extends EventEmitter {
   async refreshToken(refreshToken: string): Promise<AuthTokens> {
     try {
       // Verificar refresh token
-      const decoded = jwt.verify(refreshToken, this.jwtRefreshSecret) as TokenPayload;
+      const decoded = jwt.verify(
+        refreshToken,
+        this.jwtRefreshSecret
+      ) as TokenPayload;
 
       // Buscar usuario
       const user = await this.prisma.user.findUnique({
-        where: { id: decoded.userId }
+        where: { id: decoded.userId },
       });
 
       if (!user || !user.isActive) {
@@ -258,13 +265,13 @@ class AuthService extends EventEmitter {
       const tokens = await this.generateTokens(user);
 
       logger.info('Token refreshed successfully', {
-        userId: user.id
+        userId: user.id,
       });
 
       return tokens;
     } catch (error) {
       logger.error('Failed to refresh token', {
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       });
       throw new Error('Token de refresco inválido');
     }
@@ -276,10 +283,10 @@ class AuthService extends EventEmitter {
   async verifyToken(token: string): Promise<TokenPayload> {
     try {
       const decoded = jwt.verify(token, this.jwtSecret) as TokenPayload;
-      
+
       // Verificar que el usuario aún existe y está activo
       const user = await this.prisma.user.findUnique({
-        where: { id: decoded.userId }
+        where: { id: decoded.userId },
       });
 
       if (!user || !user.isActive) {
@@ -289,7 +296,7 @@ class AuthService extends EventEmitter {
       return decoded;
     } catch (error) {
       logger.error('Failed to verify token', {
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       });
       throw new Error('Token inválido');
     }
@@ -307,10 +314,10 @@ class AuthService extends EventEmitter {
             select: {
               plan: true,
               status: true,
-              currentPeriodEnd: true
-            }
-          }
-        }
+              currentPeriodEnd: true,
+            },
+          },
+        },
       });
 
       if (!user) {
@@ -321,7 +328,7 @@ class AuthService extends EventEmitter {
     } catch (error) {
       logger.error('Failed to get user profile', {
         error: error instanceof Error ? error.message : String(error),
-        userId
+        userId,
       });
       throw error;
     }
@@ -346,9 +353,9 @@ class AuthService extends EventEmitter {
           where: {
             businessName: data.businessName,
             id: {
-              not: userId
-            }
-          }
+              not: userId,
+            },
+          },
         });
 
         if (existingBusiness) {
@@ -364,31 +371,31 @@ class AuthService extends EventEmitter {
             select: {
               plan: true,
               status: true,
-              currentPeriodEnd: true
-            }
-          }
-        }
+              currentPeriodEnd: true,
+            },
+          },
+        },
       });
 
       const userProfile = this.createUserProfile(user);
 
       logger.info('User profile updated', {
         userId,
-        updatedFields: Object.keys(data)
+        updatedFields: Object.keys(data),
       });
 
       // Emit event
       this.emit('profileUpdated', {
         userId,
         user: userProfile,
-        updatedFields: Object.keys(data)
+        updatedFields: Object.keys(data),
       });
 
       return userProfile;
     } catch (error) {
       logger.error('Failed to update user profile', {
         error: error instanceof Error ? error.message : String(error),
-        userId
+        userId,
       });
       throw error;
     }
@@ -405,7 +412,7 @@ class AuthService extends EventEmitter {
     try {
       // Buscar usuario
       const user = await this.prisma.user.findUnique({
-        where: { id: userId }
+        where: { id: userId },
       });
 
       if (!user) {
@@ -413,7 +420,10 @@ class AuthService extends EventEmitter {
       }
 
       // Verificar contraseña actual
-      const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+      const isCurrentPasswordValid = await bcrypt.compare(
+        currentPassword,
+        user.password
+      );
       if (!isCurrentPasswordValid) {
         throw new Error('Contraseña actual incorrecta');
       }
@@ -426,22 +436,22 @@ class AuthService extends EventEmitter {
       await this.prisma.user.update({
         where: { id: userId },
         data: {
-          password: hashedNewPassword
-        }
+          password: hashedNewPassword,
+        },
       });
 
       logger.info('Password changed successfully', {
-        userId
+        userId,
       });
 
       // Emit event
       this.emit('passwordChanged', {
-        userId
+        userId,
       });
     } catch (error) {
       logger.error('Failed to change password', {
         error: error instanceof Error ? error.message : String(error),
-        userId
+        userId,
       });
       throw error;
     }
@@ -453,12 +463,14 @@ class AuthService extends EventEmitter {
   async requestPasswordReset(email: string): Promise<void> {
     try {
       const user = await this.prisma.user.findUnique({
-        where: { email }
+        where: { email },
       });
 
       if (!user) {
         // Por seguridad, no revelar si el email existe
-        logger.info('Password reset requested for non-existent email', { email });
+        logger.info('Password reset requested for non-existent email', {
+          email,
+        });
         return;
       }
 
@@ -469,7 +481,7 @@ class AuthService extends EventEmitter {
       logger.info('Password reset token generated', {
         userId: user.id,
         email,
-        resetToken // En producción, no loguear el token
+        resetToken, // En producción, no loguear el token
       });
 
       // Emit event para enviar email
@@ -477,14 +489,14 @@ class AuthService extends EventEmitter {
         user: {
           id: user.id,
           email: user.email,
-          businessName: user.businessName
+          businessName: user.businessName,
         },
-        resetToken
+        resetToken,
       });
     } catch (error) {
       logger.error('Failed to request password reset', {
         error: error instanceof Error ? error.message : String(error),
-        email
+        email,
       });
       throw new Error('Error al solicitar restablecimiento de contraseña');
     }
@@ -497,8 +509,10 @@ class AuthService extends EventEmitter {
     try {
       // TODO: Implementar validación de token desde almacenamiento externo (Redis)
       // Por ahora, simplemente rechazamos todos los tokens
-      throw new Error('Funcionalidad de reset de contraseña temporalmente deshabilitada');
-      
+      throw new Error(
+        'Funcionalidad de reset de contraseña temporalmente deshabilitada'
+      );
+
       // Código comentado hasta implementar almacenamiento de tokens:
       /*
       // Hash de la nueva contraseña
@@ -524,7 +538,7 @@ class AuthService extends EventEmitter {
       */
     } catch (error) {
       logger.error('Failed to reset password', {
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       });
       throw error;
     }
@@ -536,17 +550,17 @@ class AuthService extends EventEmitter {
   async logout(userId: string): Promise<void> {
     try {
       logger.info('User logged out', {
-        userId
+        userId,
       });
 
       // Emit event
       this.emit('userLoggedOut', {
-        userId
+        userId,
       });
     } catch (error) {
       logger.error('Failed to logout user', {
         error: error instanceof Error ? error.message : String(error),
-        userId
+        userId,
       });
       throw error;
     }
@@ -560,15 +574,15 @@ class AuthService extends EventEmitter {
       userId: user.id,
       email: user.email,
       businessId: user.id, // En este caso, el usuario es el negocio
-      role: 'BUSINESS_OWNER'
+      role: 'BUSINESS_OWNER',
     };
 
     const accessToken = jwt.sign(payload, this.jwtSecret, {
-      expiresIn: this.jwtExpiresIn
+      expiresIn: this.jwtExpiresIn,
     } as jwt.SignOptions);
 
     const refreshToken = jwt.sign(payload, this.jwtRefreshSecret, {
-      expiresIn: this.jwtRefreshExpiresIn
+      expiresIn: this.jwtRefreshExpiresIn,
     } as jwt.SignOptions);
 
     // Calcular tiempo de expiración en segundos
@@ -577,7 +591,7 @@ class AuthService extends EventEmitter {
     return {
       accessToken,
       refreshToken,
-      expiresIn
+      expiresIn,
     };
   }
 
@@ -594,7 +608,7 @@ class AuthService extends EventEmitter {
       emailVerified: user.emailVerified,
       whatsappVerified: user.whatsappVerified,
       createdAt: user.createdAt,
-      plan: user.plan
+      plan: user.plan,
     };
   }
 
@@ -614,11 +628,16 @@ class AuthService extends EventEmitter {
     const timeValue = parseInt(expiresIn.slice(0, -1));
 
     switch (timeUnit) {
-      case 's': return timeValue;
-      case 'm': return timeValue * 60;
-      case 'h': return timeValue * 3600;
-      case 'd': return timeValue * 86400;
-      default: return 86400; // 24 horas por defecto
+      case 's':
+        return timeValue;
+      case 'm':
+        return timeValue * 60;
+      case 'h':
+        return timeValue * 3600;
+      case 'd':
+        return timeValue * 86400;
+      default:
+        return 86400; // 24 horas por defecto
     }
   }
 

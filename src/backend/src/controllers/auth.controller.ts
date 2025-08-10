@@ -3,25 +3,36 @@ import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { UserModel } from '../models';
 import { getEnv } from '../config/env';
-import { ApiResponse, CreateUserRequest, LoginRequest, AuthResponse } from '../types';
+import {
+  ApiResponse,
+  CreateUserRequest,
+  LoginRequest,
+  AuthResponse,
+} from '@/shared/types';
 import { logger } from '../utils/logger';
 
 // Validation schemas
 const registerSchema = z.object({
   email: z.string().email('Invalid email format'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  businessName: z.string().min(2, 'Business name must be at least 2 characters'),
-  phoneNumber: z.string().min(10, 'Phone number must be at least 10 characters'),
-  whatsappNumber: z.string().min(10, 'WhatsApp number must be at least 10 characters')
+  businessName: z
+    .string()
+    .min(2, 'Business name must be at least 2 characters'),
+  phoneNumber: z
+    .string()
+    .min(10, 'Phone number must be at least 10 characters'),
+  whatsappNumber: z
+    .string()
+    .min(10, 'WhatsApp number must be at least 10 characters'),
 });
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email format'),
-  password: z.string().min(1, 'Password is required')
+  password: z.string().min(1, 'Password is required'),
 });
 
 const refreshTokenSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required')
+  refreshToken: z.string().min(1, 'Refresh token is required'),
 });
 
 export class AuthController {
@@ -36,7 +47,7 @@ export class AuthController {
           success: false,
           error: 'User already exists',
           message: 'A user with this email already exists',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -58,17 +69,20 @@ export class AuthController {
         { expiresIn: '7d' }
       );
 
-      logger.info('User registered successfully', { userId: user.id, email: user.email });
+      logger.info('User registered successfully', {
+        userId: user.id,
+        email: user.email,
+      });
 
       res.status(201).json({
         success: true,
         data: {
           user,
           accessToken,
-          refreshToken
+          refreshToken,
         } as AuthResponse,
         message: 'User registered successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse<AuthResponse>);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -77,17 +91,19 @@ export class AuthController {
           error: 'Validation error',
           message: error.errors[0]?.message || 'Validation error',
           timestamp: new Date().toISOString(),
-          details: error.errors
+          details: error.errors,
         } as ApiResponse);
         return;
       }
 
-      logger.error('Registration error', { error: error instanceof Error ? error.message : error });
+      logger.error('Registration error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred during registration',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -103,7 +119,7 @@ export class AuthController {
           success: false,
           error: 'Invalid credentials',
           message: 'Email or password is incorrect',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -118,7 +134,7 @@ export class AuthController {
           success: false,
           error: 'Invalid credentials',
           message: 'Email or password is incorrect',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -137,17 +153,20 @@ export class AuthController {
         { expiresIn: '7d' }
       );
 
-      logger.info('User logged in successfully', { userId: user.id, email: user.email });
+      logger.info('User logged in successfully', {
+        userId: user.id,
+        email: user.email,
+      });
 
       res.status(200).json({
         success: true,
         data: {
           user,
           accessToken,
-          refreshToken
+          refreshToken,
         } as AuthResponse,
         message: 'Login successful',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse<AuthResponse>);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -156,17 +175,19 @@ export class AuthController {
           error: 'Validation error',
           message: error.errors[0]?.message || 'Validation error',
           timestamp: new Date().toISOString(),
-          details: error.errors
+          details: error.errors,
         } as ApiResponse);
         return;
       }
 
-      logger.error('Login error', { error: error instanceof Error ? error.message : error });
+      logger.error('Login error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred during login',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -177,7 +198,9 @@ export class AuthController {
 
       // Verify refresh token
       const env = getEnv();
-      const decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as { userId: string };
+      const decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as {
+        userId: string;
+      };
 
       // Find user
       const user = await UserModel.findById(decoded.userId);
@@ -186,7 +209,7 @@ export class AuthController {
           success: false,
           error: 'Invalid token',
           message: 'User not found',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -202,7 +225,7 @@ export class AuthController {
         success: true,
         data: { accessToken },
         message: 'Token refreshed successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse<{ accessToken: string }>);
     } catch (error) {
       if (error instanceof jwt.JsonWebTokenError) {
@@ -210,7 +233,7 @@ export class AuthController {
           success: false,
           error: 'Invalid token',
           message: 'Refresh token is invalid or expired',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -221,17 +244,19 @@ export class AuthController {
           error: 'Validation error',
           message: error.errors[0]?.message || 'Validation error',
           timestamp: new Date().toISOString(),
-          details: error.errors
+          details: error.errors,
         } as ApiResponse);
         return;
       }
 
-      logger.error('Token refresh error', { error: error instanceof Error ? error.message : error });
+      logger.error('Token refresh error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred during token refresh',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -244,7 +269,7 @@ export class AuthController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -253,15 +278,17 @@ export class AuthController {
         success: true,
         data: user,
         message: 'User profile retrieved successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Get user profile error', { error: error instanceof Error ? error.message : error });
+      logger.error('Get user profile error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while retrieving user profile',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }

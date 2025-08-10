@@ -1,31 +1,46 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { queueService } from '../services';
-import { ApiResponse, CreateQueueRequest, AddCustomerRequest, UpdateQueueStatusRequest, UpdateCustomerStatusRequest } from '../types';
+import {
+  ApiResponse,
+  CreateQueueRequest,
+  AddCustomerRequest,
+  UpdateQueueStatusRequest,
+  UpdateCustomerStatusRequest,
+} from '@/shared/types';
 import { logger } from '../utils/logger';
 
 // Validation schemas
 const createQueueSchema = z.object({
   name: z.string().min(2, 'Queue name must be at least 2 characters'),
-  maxSize: z.number().min(1, 'Max size must be at least 1').max(1000, 'Max size cannot exceed 1000'),
-  estimatedWaitTime: z.number().min(1, 'Estimated wait time must be at least 1 minute')
+  maxSize: z
+    .number()
+    .min(1, 'Max size must be at least 1')
+    .max(1000, 'Max size cannot exceed 1000'),
+  estimatedWaitTime: z
+    .number()
+    .min(1, 'Estimated wait time must be at least 1 minute'),
 });
 
 const updateQueueStatusSchema = z.object({
   status: z.enum(['active', 'paused', 'closed'], {
-    errorMap: () => ({ message: 'Status must be active, paused, or closed' })
-  })
+    errorMap: () => ({ message: 'Status must be active, paused, or closed' }),
+  }),
 });
 
 const addCustomerSchema = z.object({
   name: z.string().min(2, 'Customer name must be at least 2 characters'),
-  phoneNumber: z.string().min(10, 'Phone number must be at least 10 characters')
+  phoneNumber: z
+    .string()
+    .min(10, 'Phone number must be at least 10 characters'),
 });
 
 const updateCustomerStatusSchema = z.object({
   status: z.enum(['waiting', 'called', 'served', 'left'], {
-    errorMap: () => ({ message: 'Status must be waiting, called, served, or left' })
-  })
+    errorMap: () => ({
+      message: 'Status must be waiting, called, served, or left',
+    }),
+  }),
 });
 
 export class QueueController {
@@ -39,7 +54,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -49,7 +64,7 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Queue ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -61,7 +76,7 @@ export class QueueController {
           success: false,
           error: 'Queue not found',
           message: 'The requested queue does not exist',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -71,7 +86,7 @@ export class QueueController {
           success: false,
           error: 'Forbidden',
           message: 'You do not have permission to access this queue',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -83,26 +98,32 @@ export class QueueController {
           success: false,
           error: 'No customers waiting',
           message: 'There are no customers waiting in the queue',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      logger.info('Next customer called', { customerId: customer.id, queueId: id, businessId });
+      logger.info('Next customer called', {
+        customerId: customer.id,
+        queueId: id,
+        businessId,
+      });
 
       res.status(200).json({
         success: true,
         data: customer,
         message: 'Next customer called successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Call next customer error', { error: error instanceof Error ? error.message : error });
+      logger.error('Call next customer error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while calling the next customer',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -117,7 +138,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -127,7 +148,7 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Customer ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -140,15 +161,17 @@ export class QueueController {
         success: true,
         data: customer,
         message: 'Customer served successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Serve customer error', { error: error instanceof Error ? error.message : error });
+      logger.error('Serve customer error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while serving the customer',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -160,7 +183,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -171,15 +194,17 @@ export class QueueController {
         success: true,
         data: queues,
         message: 'Queues retrieved successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Get queues error', { error: error instanceof Error ? error.message : error });
+      logger.error('Get queues error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while retrieving queues',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -194,7 +219,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -204,7 +229,7 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Queue ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -215,7 +240,7 @@ export class QueueController {
           success: false,
           error: 'Queue not found',
           message: 'The requested queue does not exist',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -226,7 +251,7 @@ export class QueueController {
           success: false,
           error: 'Forbidden',
           message: 'You do not have permission to access this queue',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -235,15 +260,17 @@ export class QueueController {
         success: true,
         data: queue,
         message: 'Queue retrieved successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Get queue error', { error: error instanceof Error ? error.message : error });
+      logger.error('Get queue error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while retrieving the queue',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -256,27 +283,32 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      const validatedData = createQueueSchema.parse(req.body) as CreateQueueRequest;
+      const validatedData = createQueueSchema.parse(
+        req.body
+      ) as CreateQueueRequest;
 
       const queue = await queueService.createQueue({
         businessId,
         name: validatedData.name,
         maxSize: validatedData.maxSize,
-        estimatedServiceTime: validatedData.estimatedWaitTime
+        estimatedServiceTime: validatedData.estimatedWaitTime,
       });
 
-      logger.info('Queue created successfully', { queueId: queue.id, businessId });
+      logger.info('Queue created successfully', {
+        queueId: queue.id,
+        businessId,
+      });
 
       res.status(201).json({
         success: true,
         data: queue,
         message: 'Queue created successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -284,17 +316,19 @@ export class QueueController {
           success: false,
           error: 'Validation error',
           message: error.errors[0].message,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      logger.error('Create queue error', { error: error instanceof Error ? error.message : error });
+      logger.error('Create queue error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while creating the queue',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -309,7 +343,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -319,12 +353,14 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Queue ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      const validatedData = updateQueueStatusSchema.parse(req.body) as UpdateQueueStatusRequest;
+      const validatedData = updateQueueStatusSchema.parse(
+        req.body
+      ) as UpdateQueueStatusRequest;
 
       // Check if queue exists and belongs to user
       const existingQueue = await queueService.getQueue(id);
@@ -333,7 +369,7 @@ export class QueueController {
           success: false,
           error: 'Queue not found',
           message: 'The requested queue does not exist',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -343,20 +379,27 @@ export class QueueController {
           success: false,
           error: 'Forbidden',
           message: 'You do not have permission to modify this queue',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      const queue = await queueService.updateQueueStatus(id, validatedData.status.toUpperCase() as any);
+      const queue = await queueService.updateQueueStatus(
+        id,
+        validatedData.status.toUpperCase() as any
+      );
 
-      logger.info('Queue status updated', { queueId: id, status: validatedData.status, businessId });
+      logger.info('Queue status updated', {
+        queueId: id,
+        status: validatedData.status,
+        businessId,
+      });
 
       res.status(200).json({
         success: true,
         data: queue,
         message: 'Queue status updated successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -365,17 +408,19 @@ export class QueueController {
           error: 'Validation error',
           message: error.errors[0].message,
           timestamp: new Date().toISOString(),
-          details: error.errors
+          details: error.errors,
         } as ApiResponse);
         return;
       }
 
-      logger.error('Update queue status error', { error: error instanceof Error ? error.message : error });
+      logger.error('Update queue status error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while updating the queue status',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -390,7 +435,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -400,26 +445,32 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Queue ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      const validatedData = addCustomerSchema.parse(req.body) as AddCustomerRequest;
+      const validatedData = addCustomerSchema.parse(
+        req.body
+      ) as AddCustomerRequest;
 
       const customer = await queueService.addCustomer({
         queueId: id,
         name: validatedData.name,
-        phoneNumber: validatedData.phoneNumber
+        phoneNumber: validatedData.phoneNumber,
       });
 
-      logger.info('Customer added to queue', { customerId: customer.id, queueId: id, businessId });
+      logger.info('Customer added to queue', {
+        customerId: customer.id,
+        queueId: id,
+        businessId,
+      });
 
       res.status(201).json({
         success: true,
         data: customer,
         message: 'Customer added to queue successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -428,22 +479,27 @@ export class QueueController {
           error: 'Validation error',
           message: error.errors[0].message,
           timestamp: new Date().toISOString(),
-          details: error.errors
+          details: error.errors,
         } as ApiResponse);
         return;
       }
 
-      logger.error('Add customer error', { error: error instanceof Error ? error.message : error });
+      logger.error('Add customer error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while adding the customer',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
 
-  static async updateCustomerStatus(req: Request, res: Response): Promise<void> {
+  static async updateCustomerStatus(
+    req: Request,
+    res: Response
+  ): Promise<void> {
     try {
       const { customerId } = req.params;
       const businessId = req.user?.id;
@@ -453,7 +509,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -463,22 +519,31 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Customer ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
 
-      const validatedData = updateCustomerStatusSchema.parse(req.body) as UpdateCustomerStatusRequest;
+      const validatedData = updateCustomerStatusSchema.parse(
+        req.body
+      ) as UpdateCustomerStatusRequest;
 
-      const customer = await queueService.updateCustomerStatus(customerId, validatedData.status.toUpperCase() as any);
+      const customer = await queueService.updateCustomerStatus(
+        customerId,
+        validatedData.status.toUpperCase() as any
+      );
 
-      logger.info('Customer status updated', { customerId, status: validatedData.status, businessId });
+      logger.info('Customer status updated', {
+        customerId,
+        status: validatedData.status,
+        businessId,
+      });
 
       res.status(200).json({
         success: true,
         data: customer,
         message: 'Customer status updated successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -487,17 +552,19 @@ export class QueueController {
           error: 'Validation error',
           message: error.errors[0].message,
           timestamp: new Date().toISOString(),
-          details: error.errors
+          details: error.errors,
         } as ApiResponse);
         return;
       }
 
-      logger.error('Update customer status error', { error: error instanceof Error ? error.message : error });
+      logger.error('Update customer status error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while updating the customer status',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -512,7 +579,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -522,7 +589,7 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Queue ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -534,7 +601,7 @@ export class QueueController {
           success: false,
           error: 'Queue not found',
           message: 'The requested queue does not exist',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -544,7 +611,7 @@ export class QueueController {
           success: false,
           error: 'Forbidden',
           message: 'You do not have permission to access this queue',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -555,15 +622,17 @@ export class QueueController {
         success: true,
         data: stats,
         message: 'Queue statistics retrieved successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Get queue stats error', { error: error instanceof Error ? error.message : error });
+      logger.error('Get queue stats error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while retrieving queue statistics',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }
@@ -578,7 +647,7 @@ export class QueueController {
           success: false,
           error: 'Unauthorized',
           message: 'User not authenticated',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -588,7 +657,7 @@ export class QueueController {
           success: false,
           error: 'Bad Request',
           message: 'Queue ID is required',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -600,7 +669,7 @@ export class QueueController {
           success: false,
           error: 'Queue not found',
           message: 'The requested queue does not exist',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -610,7 +679,7 @@ export class QueueController {
           success: false,
           error: 'Forbidden',
           message: 'You do not have permission to delete this queue',
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         } as ApiResponse);
         return;
       }
@@ -622,15 +691,17 @@ export class QueueController {
       res.status(200).json({
         success: true,
         message: 'Queue deleted successfully',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     } catch (error) {
-      logger.error('Delete queue error', { error: error instanceof Error ? error.message : error });
+      logger.error('Delete queue error', {
+        error: error instanceof Error ? error.message : error,
+      });
       res.status(500).json({
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while deleting the queue',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       } as ApiResponse);
     }
   }

@@ -35,13 +35,13 @@ export const validate = (schema: {
           field: err.path.join('.'),
           message: err.message,
           code: err.code,
-          received: err.received
+          received: err.received,
         }));
 
         logger.warn('Validation error', {
           endpoint: req.originalUrl,
           method: req.method,
-          errors: validationErrors
+          errors: validationErrors,
         });
 
         res.status(400).json({
@@ -49,23 +49,23 @@ export const validate = (schema: {
           error: {
             code: 'VALIDATION_ERROR',
             message: 'Datos de entrada inválidos',
-            details: validationErrors
-          }
+            details: validationErrors,
+          },
         });
         return;
       }
 
       logger.error('Unexpected validation error', {
         error: error instanceof Error ? error.message : String(error),
-        endpoint: req.originalUrl
+        endpoint: req.originalUrl,
       });
 
       res.status(500).json({
         success: false,
         error: {
           code: 'VALIDATION_FAILED',
-          message: 'Error interno de validación'
-        }
+          message: 'Error interno de validación',
+        },
       });
     }
   };
@@ -96,51 +96,66 @@ export const validateParams = (schema: ZodSchema) => {
 export const commonSchemas = {
   // UUID parameter validation
   uuidParam: z.object({
-    id: z.string().uuid('ID debe ser un UUID válido')
+    id: z.string().uuid('ID debe ser un UUID válido'),
   }),
 
   // Pagination query validation
   pagination: z.object({
-    page: z.string().transform(val => parseInt(val, 10)).pipe(
-      z.number().int().min(1, 'Página debe ser mayor a 0')
-    ).optional().default('1'),
-    limit: z.string().transform(val => parseInt(val, 10)).pipe(
-      z.number().int().min(1).max(100, 'Límite debe estar entre 1 y 100')
-    ).optional().default('10'),
+    page: z
+      .string()
+      .transform(val => parseInt(val, 10))
+      .pipe(z.number().int().min(1, 'Página debe ser mayor a 0'))
+      .optional()
+      .default('1'),
+    limit: z
+      .string()
+      .transform(val => parseInt(val, 10))
+      .pipe(z.number().int().min(1).max(100, 'Límite debe estar entre 1 y 100'))
+      .optional()
+      .default('10'),
     sortBy: z.string().optional(),
-    sortOrder: z.enum(['asc', 'desc']).optional().default('desc')
+    sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
   }),
 
   // Search query validation
   search: z.object({
     q: z.string().min(1, 'Término de búsqueda requerido').optional(),
     filter: z.string().optional(),
-    category: z.string().optional()
+    category: z.string().optional(),
   }),
 
   // Date range validation
-  dateRange: z.object({
-    startDate: z.string().datetime('Fecha de inicio debe ser ISO 8601').optional(),
-    endDate: z.string().datetime('Fecha de fin debe ser ISO 8601').optional()
-  }).refine(
-    (data) => {
-      if (data.startDate && data.endDate) {
-        return new Date(data.startDate) <= new Date(data.endDate);
+  dateRange: z
+    .object({
+      startDate: z
+        .string()
+        .datetime('Fecha de inicio debe ser ISO 8601')
+        .optional(),
+      endDate: z.string().datetime('Fecha de fin debe ser ISO 8601').optional(),
+    })
+    .refine(
+      data => {
+        if (data.startDate && data.endDate) {
+          return new Date(data.startDate) <= new Date(data.endDate);
+        }
+        return true;
+      },
+      {
+        message: 'Fecha de inicio debe ser anterior a fecha de fin',
+        path: ['dateRange'],
       }
-      return true;
-    },
-    {
-      message: 'Fecha de inicio debe ser anterior a fecha de fin',
-      path: ['dateRange']
-    }
-  )
+    ),
 };
 
 /**
  * Sanitize input middleware
  * Removes potentially dangerous characters from string inputs
  */
-export const sanitizeInput = (req: Request, res: Response, next: NextFunction) => {
+export const sanitizeInput = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   const sanitizeObject = (obj: any): any => {
     if (typeof obj === 'string') {
       // Remove HTML tags and potentially dangerous characters
@@ -149,11 +164,11 @@ export const sanitizeInput = (req: Request, res: Response, next: NextFunction) =
         .replace(/<[^>]*>/g, '')
         .trim();
     }
-    
+
     if (Array.isArray(obj)) {
       return obj.map(sanitizeObject);
     }
-    
+
     if (obj && typeof obj === 'object') {
       const sanitized: any = {};
       for (const [key, value] of Object.entries(obj)) {
@@ -161,7 +176,7 @@ export const sanitizeInput = (req: Request, res: Response, next: NextFunction) =
       }
       return sanitized;
     }
-    
+
     return obj;
   };
 
@@ -169,11 +184,11 @@ export const sanitizeInput = (req: Request, res: Response, next: NextFunction) =
   if (req.body) {
     req.body = sanitizeObject(req.body);
   }
-  
+
   if (req.query) {
     req.query = sanitizeObject(req.query);
   }
-  
+
   if (req.params) {
     req.params = sanitizeObject(req.params);
   }
@@ -190,16 +205,20 @@ export const validateFileUpload = (options: {
   required?: boolean;
 }) => {
   return (req: Request, res: Response, next: NextFunction) => {
-    const { maxSize = 5 * 1024 * 1024, allowedTypes = [], required = false } = options;
+    const {
+      maxSize = 5 * 1024 * 1024,
+      allowedTypes = [],
+      required = false,
+    } = options;
 
     // Check if file is required
-    if (required && (!req.file && !req.files)) {
+    if (required && !req.file && !req.files) {
       return res.status(400).json({
         success: false,
         error: {
           code: 'FILE_REQUIRED',
-          message: 'Archivo requerido'
-        }
+          message: 'Archivo requerido',
+        },
       });
     }
 
@@ -208,7 +227,11 @@ export const validateFileUpload = (options: {
       return next();
     }
 
-    const files = req.files ? (Array.isArray(req.files) ? req.files : [req.file]) : [req.file];
+    const files = req.files
+      ? Array.isArray(req.files)
+        ? req.files
+        : [req.file]
+      : [req.file];
 
     for (const file of files) {
       if (!file) continue;
@@ -219,8 +242,8 @@ export const validateFileUpload = (options: {
           success: false,
           error: {
             code: 'FILE_TOO_LARGE',
-            message: `Archivo demasiado grande. Máximo ${Math.round(maxSize / 1024 / 1024)}MB`
-          }
+            message: `Archivo demasiado grande. Máximo ${Math.round(maxSize / 1024 / 1024)}MB`,
+          },
         });
       }
 
@@ -230,8 +253,8 @@ export const validateFileUpload = (options: {
           success: false,
           error: {
             code: 'INVALID_FILE_TYPE',
-            message: `Tipo de archivo no permitido. Tipos permitidos: ${allowedTypes.join(', ')}`
-          }
+            message: `Tipo de archivo no permitido. Tipos permitidos: ${allowedTypes.join(', ')}`,
+          },
         });
       }
     }
@@ -246,17 +269,17 @@ export const validateFileUpload = (options: {
 export const validateRequestSize = (maxSize: number = 1024 * 1024) => {
   return (req: Request, res: Response, next: NextFunction) => {
     const contentLength = parseInt(req.get('content-length') || '0', 10);
-    
+
     if (contentLength > maxSize) {
       return res.status(413).json({
         success: false,
         error: {
           code: 'REQUEST_TOO_LARGE',
-          message: `Solicitud demasiado grande. Máximo ${Math.round(maxSize / 1024)}KB`
-        }
+          message: `Solicitud demasiado grande. Máximo ${Math.round(maxSize / 1024)}KB`,
+        },
       });
     }
-    
+
     next();
   };
 };

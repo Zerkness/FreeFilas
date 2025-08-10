@@ -1,4 +1,9 @@
-import { PrismaClient, Queue, QueueCustomer, CustomerStatus } from '@prisma/client';
+import {
+  PrismaClient,
+  Queue,
+  QueueCustomer,
+  CustomerStatus,
+} from '@prisma/client';
 import { logger } from '../utils/logger';
 import { EventEmitter } from 'events';
 import { SocketIOServer } from '../config/socket';
@@ -55,19 +60,19 @@ class QueueService extends EventEmitter {
           description: data.description ?? null,
           maxSize: data.maxSize || 50,
           estimatedServiceTime: data.estimatedServiceTime || 15,
-          settings: data.settings ?? null
-        }
+          settings: data.settings ?? null,
+        },
       });
 
       logger.info('Queue created successfully', {
         queueId: queue.id,
         businessId: data.businessId,
-        name: data.name
+        name: data.name,
       });
 
       // Emit event for real-time updates
       this.emit('queueCreated', queue);
-      
+
       // Emit WebSocket event to business room
       if (this.io) {
         this.io.to(`business_${data.businessId}`).emit('queue:updated', queue);
@@ -78,7 +83,7 @@ class QueueService extends EventEmitter {
       logger.error('Failed to create queue', {
         error: error instanceof Error ? error.message : String(error),
         businessId: data.businessId,
-        name: data.name
+        name: data.name,
       });
       throw new Error('Error al crear la fila');
     }
@@ -91,39 +96,39 @@ class QueueService extends EventEmitter {
     try {
       const queues = await this.prisma.queue.findMany({
         where: {
-          businessId
+          businessId,
         },
         include: {
           customers: {
             where: {
               status: {
-                in: ['WAITING', 'CALLED']
-              }
+                in: ['WAITING', 'CALLED'],
+              },
             },
             orderBy: {
-              position: 'asc'
-            }
+              position: 'asc',
+            },
           },
           _count: {
             select: {
               customers: {
                 where: {
-                  status: 'WAITING'
-                }
-              }
-            }
-          }
+                  status: 'WAITING',
+                },
+              },
+            },
+          },
         },
         orderBy: {
-          createdAt: 'desc'
-        }
+          createdAt: 'desc',
+        },
       });
 
       return queues;
     } catch (error) {
       logger.error('Failed to get business queues', {
         error: error instanceof Error ? error.message : String(error),
-        businessId
+        businessId,
       });
       throw new Error('Error al obtener las filas');
     }
@@ -139,24 +144,24 @@ class QueueService extends EventEmitter {
         include: {
           customers: {
             orderBy: {
-              position: 'asc'
-            }
+              position: 'asc',
+            },
           },
           business: {
             select: {
               id: true,
               businessName: true,
-              whatsappNumber: true
-            }
-          }
-        }
+              whatsappNumber: true,
+            },
+          },
+        },
       });
 
       return queue;
     } catch (error) {
       logger.error('Failed to get queue', {
         error: error instanceof Error ? error.message : String(error),
-        queueId
+        queueId,
       });
       throw new Error('Error al obtener la fila');
     }
@@ -176,13 +181,13 @@ class QueueService extends EventEmitter {
               customers: {
                 where: {
                   status: {
-                    in: ['WAITING', 'CALLED']
-                  }
-                }
-              }
-            }
-          }
-        }
+                    in: ['WAITING', 'CALLED'],
+                  },
+                },
+              },
+            },
+          },
+        },
       });
 
       if (!queue) {
@@ -203,9 +208,9 @@ class QueueService extends EventEmitter {
           queueId: data.queueId,
           phoneNumber: data.phoneNumber,
           status: {
-            in: ['WAITING', 'CALLED']
-          }
-        }
+            in: ['WAITING', 'CALLED'],
+          },
+        },
       });
 
       if (existingCustomer) {
@@ -217,16 +222,19 @@ class QueueService extends EventEmitter {
         where: {
           queueId: data.queueId,
           status: {
-            in: ['WAITING', 'CALLED']
-          }
+            in: ['WAITING', 'CALLED'],
+          },
         },
         orderBy: {
-          position: 'desc'
-        }
+          position: 'desc',
+        },
       });
 
       const nextPosition = (lastPosition?.position || 0) + 1;
-      const estimatedWaitTime = this.calculateEstimatedWaitTime(nextPosition, queue.estimatedServiceTime);
+      const estimatedWaitTime = this.calculateEstimatedWaitTime(
+        nextPosition,
+        queue.estimatedServiceTime
+      );
 
       // Generar token único para el cliente
       const queueToken = this.generateQueueToken();
@@ -240,8 +248,8 @@ class QueueService extends EventEmitter {
           position: nextPosition,
           estimatedWaitTime,
           queueToken,
-          notes: data.notes ?? null
-        }
+          notes: data.notes ?? null,
+        },
       });
 
       // Actualizar el tamaño actual de la fila
@@ -249,31 +257,33 @@ class QueueService extends EventEmitter {
         where: { id: data.queueId },
         data: {
           currentSize: {
-            increment: 1
-          }
-        }
+            increment: 1,
+          },
+        },
       });
 
       logger.info('Customer added to queue', {
         customerId: customer.id,
         queueId: data.queueId,
         position: nextPosition,
-        phoneNumber: data.phoneNumber
+        phoneNumber: data.phoneNumber,
       });
 
       // Emit event for real-time updates
       this.emit('customerAdded', {
         queueId: data.queueId,
-        customer
+        customer,
       });
-      
+
       // Emit WebSocket events
       if (this.io) {
         // Emit to queue subscribers
         this.io.to(`queue_${data.queueId}`).emit('customer:added', customer);
-        
+
         // Emit to business room
-        this.io.to(`business_${queue.businessId}`).emit('customer:added', customer);
+        this.io
+          .to(`business_${queue.businessId}`)
+          .emit('customer:added', customer);
       }
 
       return customer;
@@ -281,7 +291,7 @@ class QueueService extends EventEmitter {
       logger.error('Failed to add customer to queue', {
         error: error instanceof Error ? error.message : String(error),
         queueId: data.queueId,
-        phoneNumber: data.phoneNumber
+        phoneNumber: data.phoneNumber,
       });
       throw error;
     }
@@ -296,11 +306,11 @@ class QueueService extends EventEmitter {
       const nextCustomer = await this.prisma.queueCustomer.findFirst({
         where: {
           queueId,
-          status: 'WAITING'
+          status: 'WAITING',
         },
         orderBy: {
-          position: 'asc'
-        }
+          position: 'asc',
+        },
       });
 
       if (!nextCustomer) {
@@ -312,35 +322,39 @@ class QueueService extends EventEmitter {
         where: { id: nextCustomer.id },
         data: {
           status: 'CALLED',
-          calledAt: new Date()
-        }
+          calledAt: new Date(),
+        },
       });
 
       logger.info('Customer called', {
         customerId: calledCustomer.id,
         queueId,
-        position: calledCustomer.position
+        position: calledCustomer.position,
       });
 
       // Emit event for real-time updates
       this.emit('customerCalled', {
         queueId,
-        customer: calledCustomer
+        customer: calledCustomer,
       });
-      
+
       // Emit WebSocket events
       if (this.io) {
         // Get queue info for business room
         const queue = await this.prisma.queue.findUnique({
-          where: { id: queueId }
+          where: { id: queueId },
         });
-        
+
         if (queue) {
           // Emit to queue subscribers
-          this.io.to(`queue_${queueId}`).emit('customer:status_changed', calledCustomer);
-          
+          this.io
+            .to(`queue_${queueId}`)
+            .emit('customer:status_changed', calledCustomer);
+
           // Emit to business room
-          this.io.to(`business_${queue.businessId}`).emit('customer:status_changed', calledCustomer);
+          this.io
+            .to(`business_${queue.businessId}`)
+            .emit('customer:status_changed', calledCustomer);
         }
       }
 
@@ -348,7 +362,7 @@ class QueueService extends EventEmitter {
     } catch (error) {
       logger.error('Failed to call next customer', {
         error: error instanceof Error ? error.message : String(error),
-        queueId
+        queueId,
       });
       throw new Error('Error al llamar al siguiente cliente');
     }
@@ -363,8 +377,8 @@ class QueueService extends EventEmitter {
         where: { id: customerId },
         data: {
           status: 'SERVED',
-          servedAt: new Date()
-        }
+          servedAt: new Date(),
+        },
       });
 
       // Actualizar el tamaño actual de la fila
@@ -372,9 +386,9 @@ class QueueService extends EventEmitter {
         where: { id: customer.queueId },
         data: {
           currentSize: {
-            decrement: 1
-          }
-        }
+            decrement: 1,
+          },
+        },
       });
 
       // Recalcular tiempos de espera para clientes restantes
@@ -382,34 +396,42 @@ class QueueService extends EventEmitter {
 
       logger.info('Customer served', {
         customerId,
-        queueId: customer.queueId
+        queueId: customer.queueId,
       });
 
       // Emit event for real-time updates
       this.emit('customerServed', {
         queueId: customer.queueId,
-        customer
+        customer,
       });
-      
+
       // Emit WebSocket events
       if (this.io) {
         // Get queue info for business room
         const queue = await this.prisma.queue.findUnique({
-          where: { id: customer.queueId }
+          where: { id: customer.queueId },
         });
-        
+
         if (queue) {
           // Emit to queue subscribers
-          this.io.to(`queue_${customer.queueId}`).emit('customer:status_changed', customer);
-          
+          this.io
+            .to(`queue_${customer.queueId}`)
+            .emit('customer:status_changed', customer);
+
           // Emit to business room
-          this.io.to(`business_${queue.businessId}`).emit('customer:status_changed', customer);
-          
+          this.io
+            .to(`business_${queue.businessId}`)
+            .emit('customer:status_changed', customer);
+
           // Emit queue update with new stats
           const updatedQueue = await this.getQueue(customer.queueId);
           if (updatedQueue) {
-            this.io.to(`queue_${customer.queueId}`).emit('queue:updated', updatedQueue);
-            this.io.to(`business_${queue.businessId}`).emit('queue:updated', updatedQueue);
+            this.io
+              .to(`queue_${customer.queueId}`)
+              .emit('queue:updated', updatedQueue);
+            this.io
+              .to(`business_${queue.businessId}`)
+              .emit('queue:updated', updatedQueue);
           }
         }
       }
@@ -418,7 +440,7 @@ class QueueService extends EventEmitter {
     } catch (error) {
       logger.error('Failed to serve customer', {
         error: error instanceof Error ? error.message : String(error),
-        customerId
+        customerId,
       });
       throw new Error('Error al marcar cliente como atendido');
     }
@@ -427,14 +449,17 @@ class QueueService extends EventEmitter {
   /**
    * Remover cliente de la fila
    */
-  async removeCustomer(customerId: string, reason: 'LEFT' | 'NO_SHOW' = 'LEFT'): Promise<QueueCustomer> {
+  async removeCustomer(
+    customerId: string,
+    reason: 'LEFT' | 'NO_SHOW' = 'LEFT'
+  ): Promise<QueueCustomer> {
     try {
       const customer = await this.prisma.queueCustomer.update({
         where: { id: customerId },
         data: {
           status: reason,
-          leftAt: new Date()
-        }
+          leftAt: new Date(),
+        },
       });
 
       // Actualizar el tamaño actual de la fila
@@ -442,9 +467,9 @@ class QueueService extends EventEmitter {
         where: { id: customer.queueId },
         data: {
           currentSize: {
-            decrement: 1
-          }
-        }
+            decrement: 1,
+          },
+        },
       });
 
       // Recalcular posiciones y tiempos de espera
@@ -454,33 +479,41 @@ class QueueService extends EventEmitter {
       logger.info('Customer removed from queue', {
         customerId,
         queueId: customer.queueId,
-        reason
+        reason,
       });
 
       // Emit event for real-time updates
       this.emit('customerRemoved', {
         queueId: customer.queueId,
         customer,
-        reason
+        reason,
       });
-      
+
       // Emit WebSocket events
       if (this.io) {
         // Get queue info for business room
         const queue = await this.prisma.queue.findUnique({
-          where: { id: customer.queueId }
+          where: { id: customer.queueId },
         });
-        
+
         if (queue) {
           // Emit customer removal
-          this.io.to(`queue_${customer.queueId}`).emit('customer:removed', customer.id);
-          this.io.to(`business_${queue.businessId}`).emit('customer:removed', customer.id);
-          
+          this.io
+            .to(`queue_${customer.queueId}`)
+            .emit('customer:removed', customer.id);
+          this.io
+            .to(`business_${queue.businessId}`)
+            .emit('customer:removed', customer.id);
+
           // Emit queue update with recalculated positions
           const updatedQueue = await this.getQueue(customer.queueId);
           if (updatedQueue) {
-            this.io.to(`queue_${customer.queueId}`).emit('queue:updated', updatedQueue);
-            this.io.to(`business_${queue.businessId}`).emit('queue:updated', updatedQueue);
+            this.io
+              .to(`queue_${customer.queueId}`)
+              .emit('queue:updated', updatedQueue);
+            this.io
+              .to(`business_${queue.businessId}`)
+              .emit('queue:updated', updatedQueue);
           }
         }
       }
@@ -490,7 +523,7 @@ class QueueService extends EventEmitter {
       logger.error('Failed to remove customer', {
         error: error instanceof Error ? error.message : String(error),
         customerId,
-        reason
+        reason,
       });
       throw new Error('Error al remover cliente de la fila');
     }
@@ -516,12 +549,12 @@ class QueueService extends EventEmitter {
             include: {
               business: {
                 select: {
-                  businessName: true
-                }
-              }
-            }
-          }
-        }
+                  businessName: true,
+                },
+              },
+            },
+          },
+        },
       });
 
       if (!customer || !['WAITING', 'CALLED'].includes(customer.status)) {
@@ -533,12 +566,12 @@ class QueueService extends EventEmitter {
         where: {
           queueId: customer.queueId,
           position: {
-            lt: customer.position
+            lt: customer.position,
           },
           status: {
-            in: ['WAITING', 'CALLED']
-          }
-        }
+            in: ['WAITING', 'CALLED'],
+          },
+        },
       });
 
       const currentPosition = customersAhead + 1;
@@ -553,13 +586,13 @@ class QueueService extends EventEmitter {
         estimatedWaitTime,
         queueInfo: {
           name: customer.queue.name,
-          businessName: customer.queue.business.businessName
-        }
+          businessName: customer.queue.business.businessName,
+        },
       };
     } catch (error) {
       logger.error('Failed to get customer position', {
         error: error instanceof Error ? error.message : String(error),
-        queueToken
+        queueToken,
       });
       throw new Error('Error al obtener la posición del cliente');
     }
@@ -568,7 +601,10 @@ class QueueService extends EventEmitter {
   /**
    * Actualizar estado de un cliente
    */
-  async updateCustomerStatus(customerId: string, status: CustomerStatus): Promise<QueueCustomer> {
+  async updateCustomerStatus(
+    customerId: string,
+    status: CustomerStatus
+  ): Promise<QueueCustomer> {
     try {
       const customer = await this.prisma.queueCustomer.update({
         where: { id: customerId },
@@ -576,11 +612,11 @@ class QueueService extends EventEmitter {
           status,
           ...(status === 'SERVED' && { servedAt: new Date() }),
           ...(status === 'LEFT' && { leftAt: new Date() }),
-          ...(status === 'NO_SHOW' && { leftAt: new Date() })
+          ...(status === 'NO_SHOW' && { leftAt: new Date() }),
         },
         include: {
-          queue: true
-        }
+          queue: true,
+        },
       });
 
       // Si el cliente fue atendido o se fue, actualizar el tamaño de la fila
@@ -589,9 +625,9 @@ class QueueService extends EventEmitter {
           where: { id: customer.queueId },
           data: {
             currentSize: {
-              decrement: 1
-            }
-          }
+              decrement: 1,
+            },
+          },
         });
 
         // Recalcular posiciones y tiempos de espera
@@ -602,22 +638,26 @@ class QueueService extends EventEmitter {
       logger.info('Customer status updated', {
         customerId,
         status,
-        queueId: customer.queueId
+        queueId: customer.queueId,
       });
 
       // Emit event for real-time updates
       this.emit('customerStatusUpdated', {
         queueId: customer.queueId,
-        customer
+        customer,
       });
 
       // Emit WebSocket events
       if (this.io) {
         // Emit to queue subscribers
-        this.io.to(`queue_${customer.queueId}`).emit('customer:status_changed', customer);
-        
+        this.io
+          .to(`queue_${customer.queueId}`)
+          .emit('customer:status_changed', customer);
+
         // Emit to business room
-        this.io.to(`business_${customer.queue.businessId}`).emit('customer:status_changed', customer);
+        this.io
+          .to(`business_${customer.queue.businessId}`)
+          .emit('customer:status_changed', customer);
       }
 
       return customer;
@@ -625,7 +665,7 @@ class QueueService extends EventEmitter {
       logger.error('Failed to update customer status', {
         error: error instanceof Error ? error.message : String(error),
         customerId,
-        status
+        status,
       });
       throw new Error('Error al actualizar el estado del cliente');
     }
@@ -646,8 +686,8 @@ class QueueService extends EventEmitter {
       const queue = await this.prisma.queue.findUnique({
         where: { id: queueId },
         include: {
-          customers: true
-        }
+          customers: true,
+        },
       });
 
       if (!queue) {
@@ -655,26 +695,36 @@ class QueueService extends EventEmitter {
       }
 
       const totalCustomers = queue.customers.length;
-      const waitingCustomers = queue.customers.filter(c => c.status === 'WAITING').length;
-      const calledCustomers = queue.customers.filter(c => c.status === 'CALLED').length;
-      const servedCustomers = queue.customers.filter(c => c.status === 'SERVED').length;
+      const waitingCustomers = queue.customers.filter(
+        c => c.status === 'WAITING'
+      ).length;
+      const calledCustomers = queue.customers.filter(
+        c => c.status === 'CALLED'
+      ).length;
+      const servedCustomers = queue.customers.filter(
+        c => c.status === 'SERVED'
+      ).length;
 
       // Calcular tiempo promedio de espera de clientes atendidos
-      const servedCustomersWithTimes = queue.customers.filter(c => 
-        c.status === 'SERVED' && c.joinedAt && c.servedAt
+      const servedCustomersWithTimes = queue.customers.filter(
+        c => c.status === 'SERVED' && c.joinedAt && c.servedAt
       );
-      
-      const averageWaitTime = servedCustomersWithTimes.length > 0
-        ? servedCustomersWithTimes.reduce((sum, customer) => {
-            const waitTime = (customer.servedAt!.getTime() - customer.joinedAt!.getTime()) / (1000 * 60);
-            return sum + waitTime;
-          }, 0) / servedCustomersWithTimes.length
-        : 0;
+
+      const averageWaitTime =
+        servedCustomersWithTimes.length > 0
+          ? servedCustomersWithTimes.reduce((sum, customer) => {
+              const waitTime =
+                (customer.servedAt!.getTime() - customer.joinedAt!.getTime()) /
+                (1000 * 60);
+              return sum + waitTime;
+            }, 0) / servedCustomersWithTimes.length
+          : 0;
 
       // Tiempo estimado para el próximo cliente
-      const estimatedWaitTime = waitingCustomers > 0 
-        ? this.calculateEstimatedWaitTime(1, queue.estimatedServiceTime)
-        : 0;
+      const estimatedWaitTime =
+        waitingCustomers > 0
+          ? this.calculateEstimatedWaitTime(1, queue.estimatedServiceTime)
+          : 0;
 
       return {
         totalCustomers,
@@ -682,12 +732,12 @@ class QueueService extends EventEmitter {
         calledCustomers,
         servedCustomers,
         averageWaitTime: Math.round(averageWaitTime),
-        estimatedWaitTime
+        estimatedWaitTime,
       };
     } catch (error) {
       logger.error('Failed to get queue stats', {
         error: error instanceof Error ? error.message : String(error),
-        queueId
+        queueId,
       });
       throw new Error('Error al obtener estadísticas de la fila');
     }
@@ -700,7 +750,7 @@ class QueueService extends EventEmitter {
     try {
       // Verificar que la fila existe
       const queue = await this.prisma.queue.findUnique({
-        where: { id: queueId }
+        where: { id: queueId },
       });
 
       if (!queue) {
@@ -709,33 +759,35 @@ class QueueService extends EventEmitter {
 
       // Eliminar todos los clientes de la fila primero
       await this.prisma.queueCustomer.deleteMany({
-        where: { queueId }
+        where: { queueId },
       });
 
       // Eliminar la fila
       await this.prisma.queue.delete({
-        where: { id: queueId }
+        where: { id: queueId },
       });
 
       logger.info('Queue deleted successfully', {
         queueId,
-        businessId: queue.businessId
+        businessId: queue.businessId,
       });
 
       // Emit event for real-time updates
       this.emit('queueDeleted', {
         queueId,
-        businessId: queue.businessId
+        businessId: queue.businessId,
       });
 
       // Emit WebSocket event to business room
       if (this.io) {
-        this.io.to(`business_${queue.businessId}`).emit('queue:deleted', { queueId });
+        this.io
+          .to(`business_${queue.businessId}`)
+          .emit('queue:deleted', { queueId });
       }
     } catch (error) {
       logger.error('Failed to delete queue', {
         error: error instanceof Error ? error.message : String(error),
-        queueId
+        queueId,
       });
       throw new Error('Error al eliminar la fila');
     }
@@ -744,35 +796,44 @@ class QueueService extends EventEmitter {
   /**
    * Pausar/reanudar fila
    */
-  async updateQueueStatus(queueId: string, status: 'ACTIVE' | 'PAUSED' | 'CLOSED'): Promise<Queue> {
+  async updateQueueStatus(
+    queueId: string,
+    status: 'ACTIVE' | 'PAUSED' | 'CLOSED'
+  ): Promise<Queue> {
     try {
       const queue = await this.prisma.queue.update({
         where: { id: queueId },
-        data: { status }
+        data: { status },
       });
 
       logger.info('Queue status updated', {
         queueId,
-        status
+        status,
       });
 
       // Emit event for real-time updates
       this.emit('queueStatusChanged', {
         queueId,
-        status
+        status,
       });
-      
+
       // Emit WebSocket events
       if (this.io) {
         // Emit queue status change
-        this.io.to(`queue_${queueId}`).emit('queue:status_changed', queueId, status);
-        this.io.to(`business_${queue.businessId}`).emit('queue:status_changed', queueId, status);
-        
+        this.io
+          .to(`queue_${queueId}`)
+          .emit('queue:status_changed', queueId, status);
+        this.io
+          .to(`business_${queue.businessId}`)
+          .emit('queue:status_changed', queueId, status);
+
         // Emit updated queue data
         const updatedQueue = await this.getQueue(queueId);
         if (updatedQueue) {
           this.io.to(`queue_${queueId}`).emit('queue:updated', updatedQueue);
-          this.io.to(`business_${queue.businessId}`).emit('queue:updated', updatedQueue);
+          this.io
+            .to(`business_${queue.businessId}`)
+            .emit('queue:updated', updatedQueue);
         }
       }
 
@@ -781,7 +842,7 @@ class QueueService extends EventEmitter {
       logger.error('Failed to update queue status', {
         error: error instanceof Error ? error.message : String(error),
         queueId,
-        status
+        status,
       });
       throw new Error('Error al actualizar el estado de la fila');
     }
@@ -790,7 +851,10 @@ class QueueService extends EventEmitter {
   /**
    * Calcular tiempo estimado de espera
    */
-  private calculateEstimatedWaitTime(position: number, serviceTime: number): number {
+  private calculateEstimatedWaitTime(
+    position: number,
+    serviceTime: number
+  ): number {
     // Tiempo estimado = (posición - 1) * tiempo de servicio
     return Math.max(0, (position - 1) * serviceTime);
   }
@@ -813,12 +877,12 @@ class QueueService extends EventEmitter {
         where: {
           queueId,
           status: {
-            in: ['WAITING', 'CALLED']
-          }
+            in: ['WAITING', 'CALLED'],
+          },
         },
         orderBy: {
-          position: 'asc'
-        }
+          position: 'asc',
+        },
       });
 
       // Actualizar posiciones secuencialmente
@@ -827,14 +891,14 @@ class QueueService extends EventEmitter {
         if (customer) {
           await this.prisma.queueCustomer.update({
             where: { id: customer.id },
-            data: { position: i + 1 }
+            data: { position: i + 1 },
           });
         }
       }
     } catch (error) {
       logger.error('Failed to recalculate positions', {
         error: error instanceof Error ? error.message : String(error),
-        queueId
+        queueId,
       });
     }
   }
@@ -845,7 +909,7 @@ class QueueService extends EventEmitter {
   private async recalculateWaitTimes(queueId: string): Promise<void> {
     try {
       const queue = await this.prisma.queue.findUnique({
-        where: { id: queueId }
+        where: { id: queueId },
       });
 
       if (!queue) return;
@@ -853,11 +917,11 @@ class QueueService extends EventEmitter {
       const customers = await this.prisma.queueCustomer.findMany({
         where: {
           queueId,
-          status: 'WAITING'
+          status: 'WAITING',
         },
         orderBy: {
-          position: 'asc'
-        }
+          position: 'asc',
+        },
       });
 
       // Actualizar tiempos de espera
@@ -871,14 +935,14 @@ class QueueService extends EventEmitter {
 
           await this.prisma.queueCustomer.update({
             where: { id: customer.id },
-            data: { estimatedWaitTime }
+            data: { estimatedWaitTime },
           });
         }
       }
     } catch (error) {
       logger.error('Failed to recalculate wait times', {
         error: error instanceof Error ? error.message : String(error),
-        queueId
+        queueId,
       });
     }
   }

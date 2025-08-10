@@ -3,7 +3,8 @@ import { jest } from '@jest/globals';
 // Mock environment variables
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-that-is-at-least-32-characters-long';
-process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-that-is-at-least-32-characters-long';
+process.env.JWT_REFRESH_SECRET =
+  'test-refresh-secret-that-is-at-least-32-characters-long';
 process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';
 process.env.REDIS_URL = 'redis://localhost:6379';
 process.env.WHATSAPP_ACCESS_TOKEN = 'test-whatsapp-token';

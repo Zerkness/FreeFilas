@@ -12,8 +12,8 @@ const createPrismaClient = (): PrismaClient => {
   const prisma = new PrismaClient({
     datasources: {
       db: {
-        url: getDatabaseConfig().url
-      }
+        url: getDatabaseConfig().url,
+      },
     },
     log: [
       {
@@ -37,40 +37,40 @@ const createPrismaClient = (): PrismaClient => {
 
   // Log database queries in development
   if (process.env.NODE_ENV === 'development') {
-    prisma.$on('query', (e) => {
+    prisma.$on('query', e => {
       logger.debug('Database Query', {
         query: e.query,
         params: e.params,
         duration: `${e.duration}ms`,
-        timestamp: e.timestamp
+        timestamp: e.timestamp,
       });
     });
   }
 
   // Log database errors
-  prisma.$on('error', (e) => {
+  prisma.$on('error', e => {
     logger.error('Database Error', {
       message: e.message,
       target: e.target,
-      timestamp: e.timestamp
+      timestamp: e.timestamp,
     });
   });
 
   // Log database info
-  prisma.$on('info', (e) => {
+  prisma.$on('info', e => {
     logger.info('Database Info', {
       message: e.message,
       target: e.target,
-      timestamp: e.timestamp
+      timestamp: e.timestamp,
     });
   });
 
   // Log database warnings
-  prisma.$on('warn', (e) => {
+  prisma.$on('warn', e => {
     logger.warn('Database Warning', {
       message: e.message,
       target: e.target,
-      timestamp: e.timestamp
+      timestamp: e.timestamp,
     });
   });
 
@@ -91,7 +91,7 @@ export const connectDatabase = async (): Promise<void> => {
   try {
     await prisma.$connect();
     logger.info('✅ Database connected successfully');
-    
+
     // Test the connection
     await prisma.$queryRaw`SELECT 1`;
     logger.info('✅ Database connection test passed');
@@ -127,7 +127,7 @@ export const checkDatabaseHealth = async (): Promise<boolean> => {
 export const withTransaction = async <T>(
   callback: (prisma: PrismaClient) => Promise<T>
 ): Promise<T> => {
-  return await prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async tx => {
     return await callback(tx as PrismaClient);
   });
 };
@@ -135,14 +135,14 @@ export const withTransaction = async <T>(
 // Graceful shutdown helper
 export const gracefulShutdown = async (): Promise<void> => {
   logger.info('🔄 Initiating graceful database shutdown...');
-  
+
   try {
     // Wait for ongoing transactions to complete
     await new Promise(resolve => setTimeout(resolve, 1000));
-    
+
     // Disconnect from database
     await disconnectDatabase();
-    
+
     logger.info('✅ Graceful database shutdown completed');
   } catch (error) {
     logger.error('❌ Error during graceful database shutdown', { error });
@@ -158,7 +158,7 @@ export const getDatabaseMetrics = async () => {
     await prisma.$queryRaw`SELECT 1`;
     return {
       status: 'connected',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
   } catch (error) {
     logger.error('Failed to get database metrics', { error });

@@ -10,7 +10,7 @@ export interface ServerToClientEvents {
   'customer:removed': (customerId: string) => void;
   'queue:status_changed': (queueId: string, status: string) => void;
   'queue:deleted': (data: { queueId: string }) => void;
-  'notification': (notification: any) => void;
+  notification: (notification: any) => void;
 }
 
 export interface ClientToServerEvents {
@@ -41,37 +41,39 @@ export const setupWebSocket = (server: any) => {
   >(server, {
     cors: {
       origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-      credentials: true
+      credentials: true,
     },
-    transports: ['websocket', 'polling']
+    transports: ['websocket', 'polling'],
   });
 
   // Middleware de autenticación
   io.use(authenticateSocket);
 
-  io.on('connection', (socket) => {
+  io.on('connection', socket => {
     logger.info(`Cliente conectado: ${socket.id}`, {
       userId: socket.data.user?.id,
-      businessId: socket.data.user?.businessId
+      businessId: socket.data.user?.businessId,
     });
-    
+
     // Unirse a sala del negocio
     if (socket.data.user?.businessId) {
       socket.join(`business_${socket.data.user.businessId}`);
-      logger.info(`Usuario ${socket.data.user.id} se unió a business_${socket.data.user.businessId}`);
+      logger.info(
+        `Usuario ${socket.data.user.id} se unió a business_${socket.data.user.businessId}`
+      );
     }
-    
+
     // Eventos de suscripción a filas
     socket.on('queue:subscribe', (queueId: string) => {
       socket.join(`queue_${queueId}`);
       logger.info(`Socket ${socket.id} suscrito a queue_${queueId}`);
     });
-    
+
     socket.on('queue:unsubscribe', (queueId: string) => {
       socket.leave(`queue_${queueId}`);
       logger.info(`Socket ${socket.id} desuscrito de queue_${queueId}`);
     });
-    
+
     // Unirse a sala del negocio
     socket.on('join:business', (businessId: string) => {
       if (socket.data.user?.businessId === businessId) {
@@ -79,19 +81,21 @@ export const setupWebSocket = (server: any) => {
         logger.info(`Socket ${socket.id} se unió a business_${businessId}`);
       }
     });
-    
+
     // Evento para llamar al siguiente cliente
     socket.on('customer:call_next', (queueId: string) => {
       // Este evento será manejado por el servicio correspondiente
-      logger.info(`Solicitud para llamar siguiente cliente en queue_${queueId}`);
+      logger.info(
+        `Solicitud para llamar siguiente cliente en queue_${queueId}`
+      );
     });
-    
+
     // Eventos básicos
-    socket.on('disconnect', (reason) => {
+    socket.on('disconnect', reason => {
       logger.info(`Cliente desconectado: ${socket.id}, razón: ${reason}`);
     });
-    
-    socket.on('error', (error) => {
+
+    socket.on('error', error => {
       logger.error(`Error en socket ${socket.id}:`, error);
     });
   });

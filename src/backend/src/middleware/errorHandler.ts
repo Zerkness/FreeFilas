@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { PrismaClientKnownRequestError, PrismaClientValidationError } from '@prisma/client/runtime/library';
+import {
+  PrismaClientKnownRequestError,
+  PrismaClientValidationError,
+} from '@prisma/client/runtime/library';
 import { ZodError } from 'zod';
 import { logger } from '../utils/logger';
 import { getEnv } from '../config/env';
@@ -10,7 +13,11 @@ export class AppError extends Error {
   public code: string;
   public isOperational: boolean;
 
-  constructor(message: string, statusCode: number = 500, code: string = 'INTERNAL_ERROR') {
+  constructor(
+    message: string,
+    statusCode: number = 500,
+    code: string = 'INTERNAL_ERROR'
+  ) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
@@ -57,7 +64,7 @@ export const errorHandler = (
     url: req.originalUrl,
     method: req.method,
     ip: req.ip,
-    userAgent: req.get('User-Agent')
+    userAgent: req.get('User-Agent'),
   });
 
   // Handle different error types
@@ -74,13 +81,13 @@ export const errorHandler = (
     details = error.errors.map(err => ({
       field: err.path.join('.'),
       message: err.message,
-      code: err.code
+      code: err.code,
     }));
   } else if (error instanceof PrismaClientKnownRequestError) {
     // Prisma database errors
     const { code, meta } = error;
     statusCode = 400;
-    
+
     switch (code) {
       case 'P2002':
         errorCode = 'DUPLICATE_ENTRY';
@@ -129,7 +136,7 @@ export const errorHandler = (
     // File upload errors
     statusCode = 400;
     errorCode = 'FILE_UPLOAD_ERROR';
-    
+
     switch ((error as any).code) {
       case 'LIMIT_FILE_SIZE':
         message = 'Archivo demasiado grande';
@@ -162,12 +169,14 @@ export const errorHandler = (
       code: errorCode,
       message,
       ...(details && { details }),
-      ...(getEnv().NODE_ENV === 'development' && { stack: error.stack })
+      ...(getEnv().NODE_ENV === 'development' && { stack: error.stack }),
     },
     meta: {
       timestamp: new Date().toISOString(),
-      ...(req.headers['x-request-id'] && { requestId: req.headers['x-request-id'] as string })
-    }
+      ...(req.headers['x-request-id'] && {
+        requestId: req.headers['x-request-id'] as string,
+      }),
+    },
   };
 
   // Send error response
@@ -188,7 +197,7 @@ export const notFoundHandler = (
     404,
     'ROUTE_NOT_FOUND'
   );
-  
+
   next(error);
 };
 
@@ -246,13 +255,17 @@ export const createConflictError = (message: string = 'Conflicto de datos') => {
 /**
  * Rate limit error helper
  */
-export const createRateLimitError = (message: string = 'Demasiadas solicitudes') => {
+export const createRateLimitError = (
+  message: string = 'Demasiadas solicitudes'
+) => {
   return new AppError(message, 429, 'RATE_LIMIT_EXCEEDED');
 };
 
 /**
  * Service unavailable error helper
  */
-export const createServiceUnavailableError = (message: string = 'Servicio no disponible') => {
+export const createServiceUnavailableError = (
+  message: string = 'Servicio no disponible'
+) => {
   return new AppError(message, 503, 'SERVICE_UNAVAILABLE');
 };

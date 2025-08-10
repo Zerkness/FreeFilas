@@ -30,7 +30,11 @@ router.post('/', authenticateToken, QueueController.createQueue);
  * @desc Update queue status
  * @access Private
  */
-router.patch('/:id/status', authenticateToken, QueueController.updateQueueStatus);
+router.patch(
+  '/:id/status',
+  authenticateToken,
+  QueueController.updateQueueStatus
+);
 
 /**
  * @route POST /api/queues/:id/customers
@@ -44,21 +48,33 @@ router.post('/:id/customers', authenticateToken, QueueController.addCustomer);
  * @desc Call next customer in queue
  * @access Private
  */
-router.post('/:id/call-next', authenticateToken, QueueController.callNextCustomer);
+router.post(
+  '/:id/call-next',
+  authenticateToken,
+  QueueController.callNextCustomer
+);
 
 /**
  * @route POST /api/queues/customers/:customerId/serve
  * @desc Mark customer as served
  * @access Private
  */
-router.post('/customers/:customerId/serve', authenticateToken, QueueController.serveCustomer);
+router.post(
+  '/customers/:customerId/serve',
+  authenticateToken,
+  QueueController.serveCustomer
+);
 
 /**
  * @route PATCH /api/queues/customers/:customerId/status
  * @desc Update customer status
  * @access Private
  */
-router.patch('/customers/:customerId/status', authenticateToken, QueueController.updateCustomerStatus);
+router.patch(
+  '/customers/:customerId/status',
+  authenticateToken,
+  QueueController.updateCustomerStatus
+);
 
 /**
  * @route GET /api/queues/:id/stats

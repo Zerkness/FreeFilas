@@ -15,7 +15,9 @@
       "@/middleware/*": ["middleware/*"],
       "@/utils/*": ["utils/*"],
       "@/types/*": ["types/*"],
-      "@/config/*": ["config/*"]
+      "@/config/*": ["config/*"],
+      "@/shared/*": ["../shared/*"],
+      "@/shared/types": ["../shared/types"]
     },
     "resolveJsonModule": true,
     "allowJs": true,

@@ -4,7 +4,7 @@ import { Socket } from 'socket.io';
 import { UserModel } from '../models';
 import { logger } from '../utils/logger';
 import { getEnv } from '../config/env';
-import { User } from '../types';
+import { User } from '@/shared/types';
 
 // Note: User interface is extended in types/express.d.ts
 
@@ -26,20 +26,23 @@ export const authenticateToken = async (
         success: false,
         error: {
           code: 'NO_TOKEN',
-          message: 'Token de acceso requerido'
-        }
+          message: 'Token de acceso requerido',
+        },
       });
     }
 
     // Verify JWT token
-    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as { userId: string; email: string };
-    
+    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as {
+      userId: string;
+      email: string;
+    };
+
     if (!decoded || !decoded.userId) {
       return res.status(401).json({
         success: false,
         error: 'Invalid token',
         message: 'Token invalido',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     }
 
@@ -51,7 +54,7 @@ export const authenticateToken = async (
         success: false,
         error: 'User not found',
         message: 'Usuario no encontrado',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     }
 
@@ -61,7 +64,7 @@ export const authenticateToken = async (
     logger.info('User authenticated', {
       userId: user.id,
       email: user.email,
-      endpoint: req.originalUrl
+      endpoint: req.originalUrl,
     });
 
     next();
@@ -71,7 +74,7 @@ export const authenticateToken = async (
         success: false,
         error: 'Invalid token',
         message: 'Token invalido o expirado',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     }
 
@@ -80,20 +83,20 @@ export const authenticateToken = async (
         success: false,
         error: 'Token expired',
         message: 'Token expirado',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     }
 
     logger.error('Authentication error', {
       error: error instanceof Error ? error.message : error,
-      endpoint: req.originalUrl
+      endpoint: req.originalUrl,
     });
 
     res.status(500).json({
       success: false,
       error: 'Internal server error',
       message: 'Error de autenticacion',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 };
@@ -117,7 +120,7 @@ export const optionalAuth = async (
 
     // Try to verify token
     const decoded = jwt.verify(token, getEnv().JWT_SECRET) as any;
-    
+
     if (decoded && decoded.userId) {
       const user = await UserModel.findById(decoded.userId);
 
@@ -144,8 +147,8 @@ export const requireRole = (roles: string | string[]) => {
         success: false,
         error: {
           code: 'AUTHENTICATION_REQUIRED',
-          message: 'Autenticacion requerida'
-        }
+          message: 'Autenticacion requerida',
+        },
       });
     }
 
@@ -157,8 +160,8 @@ export const requireRole = (roles: string | string[]) => {
         success: false,
         error: {
           code: 'INSUFFICIENT_PERMISSIONS',
-          message: 'Permisos insuficientes para acceder a este recurso'
-        }
+          message: 'Permisos insuficientes para acceder a este recurso',
+        },
       });
     }
 
@@ -170,7 +173,10 @@ export const requireRole = (roles: string | string[]) => {
  * WebSocket authentication middleware
  * Verifies JWT token for socket connections
  */
-export const authenticateSocket = async (socket: Socket, next: (err?: Error) => void) => {
+export const authenticateSocket = async (
+  socket: Socket,
+  next: (err?: Error) => void
+) => {
   try {
     const token = socket.handshake.auth.token;
 
@@ -179,8 +185,11 @@ export const authenticateSocket = async (socket: Socket, next: (err?: Error) => 
     }
 
     // Verify JWT token
-    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as { userId: string; email: string };
-    
+    const decoded = jwt.verify(token, getEnv().JWT_SECRET) as {
+      userId: string;
+      email: string;
+    };
+
     if (!decoded || !decoded.userId) {
       return next(new Error('Token inválido'));
     }
@@ -196,13 +205,13 @@ export const authenticateSocket = async (socket: Socket, next: (err?: Error) => 
     socket.data.user = {
       id: user.id,
       businessId: user.id, // El usuario es el negocio
-      role: 'BUSINESS_OWNER'
+      role: 'BUSINESS_OWNER',
     };
 
     logger.info('Socket authenticated', {
       socketId: socket.id,
       userId: user.id,
-      businessId: user.id
+      businessId: user.id,
     });
 
     next();
@@ -217,7 +226,7 @@ export const authenticateSocket = async (socket: Socket, next: (err?: Error) => 
 
     logger.error('Socket authentication error', {
       error: error instanceof Error ? error.message : error,
-      socketId: socket.id
+      socketId: socket.id,
     });
 
     next(new Error('Error de autenticación'));
@@ -238,8 +247,8 @@ export const requireBusinessAccess = (
       success: false,
       error: {
         code: 'AUTHENTICATION_REQUIRED',
-        message: 'Autenticacion requerida'
-      }
+        message: 'Autenticacion requerida',
+      },
     });
   }
 
@@ -248,8 +257,8 @@ export const requireBusinessAccess = (
       success: false,
       error: {
         code: 'NO_BUSINESS_ACCESS',
-        message: 'Usuario no asociado a ningun negocio'
-      }
+        message: 'Usuario no asociado a ningun negocio',
+      },
     });
   }
 

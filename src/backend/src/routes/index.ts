@@ -4,6 +4,7 @@ import authRoutes from './auth';
 import queueRoutes from './queues';
 import whatsappRoutes from './whatsapp';
 import analyticsRoutes from './analytics';
+import metricsRoutes from './metrics';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ router.use('/auth', authRoutes);
 router.use('/queues', queueRoutes);
 router.use('/whatsapp', whatsappRoutes);
 router.use('/analytics', analyticsRoutes);
+router.use('/metrics', metricsRoutes);
 
 // API Info endpoint
 router.get('/', (req, res) => {
@@ -25,10 +27,11 @@ router.get('/', (req, res) => {
       auth: '/api/auth',
       queues: '/api/queues',
       whatsapp: '/api/whatsapp',
-      analytics: '/api/analytics'
+      analytics: '/api/analytics',
+      metrics: '/api/metrics',
     },
     documentation: 'https://github.com/your-repo/freefilas/docs',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -47,12 +50,15 @@ router.use('*', (req, res) => {
         'POST /api/queues',
         'GET /api/whatsapp/webhook',
         'POST /api/whatsapp/webhook',
-        'GET /api/analytics/overview'
-      ]
+        'GET /api/analytics/overview',
+        'GET /api/metrics',
+        'GET /api/metrics/history',
+        'GET /api/metrics/alerts',
+      ],
     },
     meta: {
-      timestamp: new Date().toISOString()
-    }
+      timestamp: new Date().toISOString(),
+    },
   });
 });
 

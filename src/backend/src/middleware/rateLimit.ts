@@ -25,9 +25,9 @@ class RateLimiter {
       message: 'Too many requests, please try again later.',
       skipSuccessfulRequests: false,
       skipFailedRequests: false,
-      ...options
+      ...options,
     };
-    
+
     // Initialize Redis client
     this.initRedis();
   }
@@ -36,13 +36,13 @@ class RateLimiter {
     try {
       const env = getEnv();
       this.redisClient = createClient({
-        url: env.REDIS_URL || 'redis://localhost:6379'
+        url: env.REDIS_URL || 'redis://localhost:6379',
       });
-      
+
       this.redisClient.on('error', (err: Error) => {
         logger.error('Redis rate limiter error:', err);
       });
-      
+
       await this.redisClient.connect();
       logger.info('Rate limiter Redis client connected');
     } catch (error) {
@@ -70,7 +70,7 @@ class RateLimiter {
       }
 
       const data = JSON.parse(current) as RateLimitInfo;
-      
+
       // Check if window has expired
       if (Date.now() > data.resetTime) {
         return { count: 0, resetTime: Date.now() + this.options.windowMs };
@@ -83,7 +83,10 @@ class RateLimiter {
     }
   }
 
-  private async updateRateLimitInfo(key: string, info: RateLimitInfo): Promise<void> {
+  private async updateRateLimitInfo(
+    key: string,
+    info: RateLimitInfo
+  ): Promise<void> {
     try {
       if (!this.redisClient) {
         return; // Skip if Redis is not available
@@ -105,13 +108,13 @@ class RateLimiter {
         // Check if limit is exceeded
         if (info.count >= this.options.maxRequests) {
           const remainingTime = Math.ceil((info.resetTime - Date.now()) / 1000);
-          
+
           logger.warn('Rate limit exceeded', {
             ip: req.ip,
             path: req.path,
             count: info.count,
             limit: this.options.maxRequests,
-            resetTime: remainingTime
+            resetTime: remainingTime,
           });
 
           res.status(429).json({
@@ -119,7 +122,7 @@ class RateLimiter {
             error: 'Rate limit exceeded',
             message: this.options.message,
             retryAfter: remainingTime,
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
           });
           return;
         }
@@ -127,7 +130,7 @@ class RateLimiter {
         // Increment counter
         const newInfo: RateLimitInfo = {
           count: info.count + 1,
-          resetTime: info.resetTime
+          resetTime: info.resetTime,
         };
 
         await this.updateRateLimitInfo(key, newInfo);
@@ -135,16 +138,19 @@ class RateLimiter {
         // Add rate limit headers
         res.set({
           'X-RateLimit-Limit': this.options.maxRequests.toString(),
-          'X-RateLimit-Remaining': Math.max(0, this.options.maxRequests - newInfo.count).toString(),
-          'X-RateLimit-Reset': new Date(newInfo.resetTime).toISOString()
+          'X-RateLimit-Remaining': Math.max(
+            0,
+            this.options.maxRequests - newInfo.count
+          ).toString(),
+          'X-RateLimit-Reset': new Date(newInfo.resetTime).toISOString(),
         });
 
         // Handle response to potentially skip counting
         const originalSend = res.send;
         const options = this.options;
-        res.send = function(body: any) {
+        res.send = function (body: any) {
           const statusCode = res.statusCode;
-          
+
           // Skip counting based on options
           if (
             (options?.skipSuccessfulRequests && statusCode < 400) ||
@@ -154,7 +160,7 @@ class RateLimiter {
             newInfo.count = Math.max(0, newInfo.count - 1);
             // Note: In a real implementation, you'd want to update Redis here too
           }
-          
+
           return originalSend.call(this, body);
         };
 
@@ -170,21 +176,21 @@ class RateLimiter {
 
 // Pre-configured rate limiters for different use cases
 export const authRateLimit = new RateLimiter({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  maxRequests: 5, // 5 attempts per 15 minutes
-  message: 'Too many authentication attempts, please try again later.'
+  windowMs: 1 * 60 * 1000, // 1 minute
+  maxRequests: 5, // 5 attempts per 1 minute
+  message: 'Too many authentication attempts, please try again later.',
 });
 
 export const apiRateLimit = new RateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   maxRequests: 100, // 100 requests per 15 minutes
-  message: 'Too many API requests, please try again later.'
+  message: 'Too many API requests, please try again later.',
 });
 
 export const whatsappRateLimit = new RateLimiter({
   windowMs: 60 * 1000, // 1 minute
   maxRequests: 10, // 10 WhatsApp messages per minute
-  message: 'Too many WhatsApp requests, please try again later.'
+  message: 'Too many WhatsApp requests, please try again later.',
 });
 
 // Generic rate limiter factory
