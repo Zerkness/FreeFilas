@@ -9,10 +9,10 @@ const { TextArea } = Input
 const { Group: RadioGroup } = Radio
 const { Group: CheckboxGroup } = Checkbox
 
-interface BaseFieldProps {
+interface BaseFieldProps<T = Record<string, unknown>> {
   name: string
   label?: string
-  control: Control<any>
+  control: Control<T>
   error?: FieldError
   required?: boolean
   disabled?: boolean
@@ -21,7 +21,7 @@ interface BaseFieldProps {
   className?: string
 }
 
-interface InputFieldProps extends BaseFieldProps {
+interface InputFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
   type?: 'text' | 'email' | 'password' | 'url' | 'tel'
   maxLength?: number
   showCount?: boolean
@@ -31,23 +31,23 @@ interface InputFieldProps extends BaseFieldProps {
   addonAfter?: React.ReactNode
 }
 
-interface TextAreaFieldProps extends BaseFieldProps {
+interface TextAreaFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
   rows?: number
   maxLength?: number
   showCount?: boolean
   autoSize?: boolean | { minRows?: number; maxRows?: number }
 }
 
-interface SelectFieldProps extends BaseFieldProps {
-  options: Array<{ label: string; value: any; disabled?: boolean }>
+interface SelectFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
+  options: Array<{ label: string; value: string | number; disabled?: boolean }>
   mode?: 'multiple' | 'tags'
   allowClear?: boolean
   showSearch?: boolean
-  filterOption?: boolean | ((input: string, option: any) => boolean)
+  filterOption?: boolean | ((input: string, option: { label: string; value: string | number }) => boolean)
   loading?: boolean
 }
 
-interface NumberFieldProps extends BaseFieldProps {
+interface NumberFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
   min?: number
   max?: number
   step?: number
@@ -58,32 +58,32 @@ interface NumberFieldProps extends BaseFieldProps {
   suffix?: React.ReactNode
 }
 
-interface SwitchFieldProps extends BaseFieldProps {
+interface SwitchFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
   checkedChildren?: React.ReactNode
   unCheckedChildren?: React.ReactNode
   size?: 'small' | 'default'
 }
 
-interface CheckboxFieldProps extends BaseFieldProps {
-  options?: Array<{ label: string; value: any; disabled?: boolean }>
+interface CheckboxFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
+  options?: Array<{ label: string; value: string | number | boolean; disabled?: boolean }>
   children?: React.ReactNode
 }
 
-interface RadioFieldProps extends BaseFieldProps {
-  options: Array<{ label: string; value: any; disabled?: boolean }>
+interface RadioFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
+  options: Array<{ label: string; value: string | number; disabled?: boolean }>
   optionType?: 'default' | 'button'
   buttonStyle?: 'outline' | 'solid'
   size?: 'large' | 'middle' | 'small'
 }
 
-interface DateFieldProps extends BaseFieldProps {
+interface DateFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
   format?: string
   showTime?: boolean
   picker?: 'date' | 'week' | 'month' | 'quarter' | 'year'
-  disabledDate?: (current: any) => boolean
+  disabledDate?: (current: Date | null) => boolean
 }
 
-interface TimeFieldProps extends BaseFieldProps {
+interface TimeFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
   format?: string
   hourStep?: number
   minuteStep?: number

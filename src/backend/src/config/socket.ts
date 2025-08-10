@@ -2,15 +2,29 @@ import { Server } from 'socket.io';
 import { authenticateSocket } from '../middleware/auth';
 import { logger } from '../utils/logger';
 
+// Import types for events
+import { Queue, Customer } from '@/shared/types/queue';
+
+// Notification interface
+interface NotificationData {
+  id: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  message: string;
+  timestamp: string;
+  userId?: string;
+  businessId?: string;
+}
+
 // Interfaces para eventos tipados
 export interface ServerToClientEvents {
-  'queue:updated': (queue: any) => void;
-  'customer:added': (customer: any) => void;
-  'customer:status_changed': (customer: any) => void;
+  'queue:updated': (queue: Queue) => void;
+  'customer:added': (customer: Customer) => void;
+  'customer:status_changed': (customer: Customer) => void;
   'customer:removed': (customerId: string) => void;
   'queue:status_changed': (queueId: string, status: string) => void;
   'queue:deleted': (data: { queueId: string }) => void;
-  notification: (notification: any) => void;
+  notification: (notification: NotificationData) => void;
 }
 
 export interface ClientToServerEvents {
@@ -32,7 +46,9 @@ export interface SocketData {
   };
 }
 
-export const setupWebSocket = (server: any) => {
+import { Server as HTTPServer } from 'http';
+
+export const setupWebSocket = (server: HTTPServer) => {
   const io = new Server<
     ClientToServerEvents,
     ServerToClientEvents,

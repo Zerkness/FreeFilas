@@ -14,7 +14,7 @@ import {
   NotificationOutlined,
   ThunderboltOutlined
 } from '@ant-design/icons';
-import type { Queue, QueueStatus, Customer as QueueCustomer } from '../../../../shared/types/queue';
+import type { Queue, QueueStatus, Customer as QueueCustomer } from '@/shared/types/queue';
 import { queueApi } from '../../services/queueApi';
 import CustomerList from '../customer/CustomerList';
 

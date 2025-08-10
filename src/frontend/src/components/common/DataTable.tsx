@@ -39,8 +39,8 @@ interface DataTableColumn<T> extends Omit<ColumnType<T>, 'render'> {
   searchable?: boolean
   filterable?: boolean
   sortable?: boolean
-  format?: (value: any, record: T) => React.ReactNode
-  render?: (value: any, record: T, index: number) => React.ReactNode
+  format?: (value: unknown, record: T) => React.ReactNode
+  render?: (value: unknown, record: T, index: number) => React.ReactNode
   width?: number | string
   fixed?: 'left' | 'right'
   ellipsis?: boolean
@@ -49,13 +49,13 @@ interface DataTableColumn<T> extends Omit<ColumnType<T>, 'render'> {
   align?: 'left' | 'center' | 'right'
 }
 
-interface ActionButton {
+interface ActionButton<T = Record<string, unknown>> {
   key: string
   label: string
   icon?: React.ReactNode
-  onClick: (record: any) => void
-  disabled?: (record: any) => boolean
-  visible?: (record: any) => boolean
+  onClick: (record: T) => void
+  disabled?: (record: T) => boolean
+  visible?: (record: T) => boolean
   type?: 'primary' | 'default' | 'dashed' | 'link' | 'text'
   danger?: boolean
 }
@@ -74,8 +74,8 @@ interface DataTableProps<T> {
   refreshable?: boolean
   selectable?: boolean
   pagination?: boolean | TableProps<T>['pagination']
-  actions?: ActionButton[]
-  rowActions?: ActionButton[]
+  actions?: ActionButton<T>[]
+  rowActions?: ActionButton<T>[]
   onSearch?: (value: string) => void
   onRefresh?: () => void
   onExport?: () => void
@@ -89,7 +89,7 @@ interface DataTableProps<T> {
   summary?: TableProps<T>['summary']
 }
 
-export function DataTable<T extends Record<string, any>>({
+export function DataTable<T extends Record<string, unknown>>({
   columns,
   data,
   loading = false,
@@ -136,7 +136,7 @@ export function DataTable<T extends Record<string, any>>({
   }, [filteredData, searchValue, columns, searchable])
 
   // Obtener valor de columna
-  const getColumnValue = (record: T, dataIndex: any) => {
+  const getColumnValue = (record: T, dataIndex: keyof T | string[]) => {
     if (Array.isArray(dataIndex)) {
       return dataIndex.reduce((obj, key) => obj?.[key], record)
     }
@@ -144,7 +144,7 @@ export function DataTable<T extends Record<string, any>>({
   }
 
   // Formatear valor según tipo
-  const formatValue = (value: any, type: string) => {
+  const formatValue = (value: unknown, type: string) => {
     if (value === null || value === undefined) return '-'
 
     switch (type) {
@@ -188,7 +188,7 @@ export function DataTable<T extends Record<string, any>>({
           
           return String(aVal || '').localeCompare(String(bVal || ''))
         } : false,
-        render: render || ((value: any, record: T, index: number) => {
+        render: render || ((value: unknown, record: T, index: number) => {
           if (format) {
             return format(value, record)
           }
@@ -400,21 +400,21 @@ export function DataTable<T extends Record<string, any>>({
 
 // Componentes de acciones predefinidas
 export const TableActions = {
-  view: (onClick: (record: any) => void): ActionButton => ({
+  view: <T = Record<string, unknown>>(onClick: (record: T) => void): ActionButton<T> => ({
     key: 'view',
     label: 'Ver',
     icon: <EyeOutlined />,
     onClick
   }),
-  
-  edit: (onClick: (record: any) => void): ActionButton => ({
+
+  edit: <T = Record<string, unknown>>(onClick: (record: T) => void): ActionButton<T> => ({
     key: 'edit',
     label: 'Editar',
     icon: <EditOutlined />,
     onClick
   }),
-  
-  delete: (onClick: (record: any) => void): ActionButton => ({
+
+  delete: <T = Record<string, unknown>>(onClick: (record: T) => void): ActionButton<T> => ({
     key: 'delete',
     label: 'Eliminar',
     icon: <DeleteOutlined />,

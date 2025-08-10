@@ -23,7 +23,8 @@ export default tseslint.config(
         },
       ],
       '@typescript-eslint/explicit-function-return-type': 'error',
-      'no-console': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-console': 'error',
     },
   },
   {

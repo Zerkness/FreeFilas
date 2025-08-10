@@ -12,7 +12,82 @@ interface WhatsAppConfig {
   accessToken: string;
   phoneNumberId: string;
   webhookVerifyToken: string;
+  businessId: string;
   apiVersion?: string;
+}
+
+interface TemplateComponent {
+  type: 'header' | 'body' | 'footer' | 'button';
+  sub_type?: 'quick_reply' | 'url';
+  index?: string;
+  parameters?: TemplateParameter[];
+}
+
+interface TemplateParameter {
+  type: 'text' | 'currency' | 'date_time' | 'image' | 'document' | 'video';
+  text?: string;
+  currency?: {
+    fallback_value: string;
+    code: string;
+    amount_1000: number;
+  };
+  date_time?: {
+    fallback_value: string;
+  };
+  image?: {
+    id?: string;
+    link?: string;
+  };
+  document?: {
+    id?: string;
+    link?: string;
+    filename?: string;
+  };
+  video?: {
+    id?: string;
+    link?: string;
+  };
+}
+
+interface WhatsAppWebhookData {
+  object: 'whatsapp_business_account';
+  entry: Array<{
+    id: string;
+    changes: Array<{
+      value: {
+        messaging_product: 'whatsapp';
+        metadata: WhatsAppMetadata;
+        contacts?: Array<{
+          profile: {
+            name: string;
+          };
+          wa_id: string;
+        }>;
+        messages?: WebhookMessage[];
+        statuses?: WebhookStatus[];
+      };
+      field: 'messages';
+    }>;
+  }>;
+}
+
+interface WhatsAppMetadata {
+  display_phone_number: string;
+  phone_number_id: string;
+}
+
+interface BusinessInfo {
+  id: string;
+  name?: string;
+  isActive: boolean;
+  phoneNumberId?: string;
+}
+
+interface PhoneNumberInfo {
+  verified_name: string;
+  display_phone_number: string;
+  id: string;
+  quality_rating: string;
 }
 
 interface SendMessageData {
@@ -26,7 +101,7 @@ interface SendMessageData {
     language: {
       code: string;
     };
-    components?: any[];
+    components?: TemplateComponent[];
   };
 }
 
@@ -55,12 +130,21 @@ interface WebhookMessage {
   };
 }
 
+interface WhatsAppError {
+  code: number;
+  title: string;
+  message: string;
+  error_data?: {
+    details: string;
+  };
+}
+
 interface WebhookStatus {
   id: string;
   status: 'sent' | 'delivered' | 'read' | 'failed';
   timestamp: string;
   recipient_id: string;
-  errors?: any[];
+  errors?: WhatsAppError[];
 }
 
 class WhatsAppService extends EventEmitter {
@@ -153,7 +237,7 @@ class WhatsAppService extends EventEmitter {
       // Guardar mensaje en la base de datos
       const savedMessage = await this.prisma.whatsAppMessage.create({
         data: {
-          businessId: '', // TODO: Get businessId from context
+          businessId: this.config.businessId,
           whatsappId: whatsappMessageId,
           from: this.config.phoneNumberId,
           to: this.formatPhoneNumber(to),
@@ -199,7 +283,7 @@ class WhatsAppService extends EventEmitter {
     to: string,
     templateName: string,
     languageCode: string = 'es',
-    components?: any[],
+    components?: TemplateComponent[],
     context?: {
       queueId?: string;
       customerId?: string;
@@ -229,7 +313,7 @@ class WhatsAppService extends EventEmitter {
       // Guardar mensaje en la base de datos
       const savedMessage = await this.prisma.whatsAppMessage.create({
         data: {
-          businessId: '', // TODO: Get businessId from context
+          businessId: this.config.businessId,
           whatsappId: whatsappMessageId,
           from: this.config.phoneNumberId,
           to: this.formatPhoneNumber(to),
@@ -348,7 +432,7 @@ class WhatsAppService extends EventEmitter {
   /**
    * Procesar mensajes entrantes del webhook
    */
-  async processIncomingMessage(webhookData: any): Promise<void> {
+  async processIncomingMessage(webhookData: WhatsAppWebhookData): Promise<void> {
     try {
       const entry = webhookData.entry?.[0];
       const changes = entry?.changes?.[0];
@@ -385,7 +469,7 @@ class WhatsAppService extends EventEmitter {
    */
   private async handleIncomingMessage(
     message: WebhookMessage,
-    metadata: any
+    metadata: WhatsAppMetadata
   ): Promise<void> {
     try {
       // Buscar negocio por phone_number_id
@@ -496,6 +580,18 @@ class WhatsAppService extends EventEmitter {
         default:
           // Comando no reconocido
           break;
+      }
+
+      // Verificar si el mensaje contiene un token de fila (formato: XXXXXX-XXXXXX)
+      if (message.type === 'text' && message.text?.body) {
+        const text = message.text.body.trim();
+        const queueTokenPattern = /^[A-Z0-9]{6,}-[A-Z0-9]{6,}$/;
+        
+        if (queueTokenPattern.test(text)) {
+          await this.handleJoinQueueByToken(message.from, text);
+        } else if (text.toLowerCase().includes('join') || text.toLowerCase().includes('unir')) {
+          await this.handleJoinCommand(message.from, text);
+        }
       }
     } catch (error) {
       logger.error('Failed to process message commands', {
@@ -662,10 +758,325 @@ class WhatsAppService extends EventEmitter {
       `🆘 */ayuda* - Mostrar esta ayuda\n\n` +
       `💡 *Consejos:*\n` +
       `• Escanea el código QR para unirte a una fila\n` +
+      `• Envía el código de la fila para unirte\n` +
       `• Recibirás notificaciones automáticas\n` +
       `• Guarda tu código de fila por seguridad`;
 
     await this.sendTextMessage(phoneNumber, helpMessage);
+  }
+
+  /**
+   * Unirse a fila por token
+   */
+  private async handleJoinQueueByToken(
+    phoneNumber: string,
+    queueToken: string
+  ): Promise<void> {
+    try {
+      // Verificar si es un QR ID (formato UUID)
+      const isQRId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(queueToken);
+      
+      let queue;
+      let qrId: string | null = null;
+      
+      if (isQRId) {
+        // Es un QR ID, buscar datos del QR
+        const QRService = (await import('./qrService')).default;
+        const qrData = await QRService['getQRData'](queueToken);
+        
+        if (!qrData || new Date() > qrData.expiresAt) {
+          await this.sendTextMessage(
+            phoneNumber,
+            '❌ *Código QR inválido o expirado*\n\nEl código QR que escaneaste no es válido o ha expirado. Solicita un nuevo código al negocio.'
+          );
+          return;
+        }
+        
+        qrId = queueToken;
+        
+        // Buscar la fila por businessId y queueId del QR
+        queue = await this.prisma.queue.findFirst({
+          where: {
+            id: qrData.queueId || undefined,
+            businessId: qrData.businessId,
+            status: 'ACTIVE',
+          },
+          include: {
+            business: {
+              select: {
+                businessName: true,
+              },
+            },
+          },
+        });
+        
+        // Si no hay queueId específico, buscar cualquier fila activa del negocio
+        if (!queue && !qrData.queueId) {
+          queue = await this.prisma.queue.findFirst({
+            where: {
+              businessId: qrData.businessId,
+              status: 'ACTIVE',
+            },
+            include: {
+              business: {
+                select: {
+                  businessName: true,
+                },
+              },
+            },
+          });
+        }
+      } else {
+        // Es un token de fila tradicional, buscar por queueToken
+        const customer = await this.prisma.queueCustomer.findFirst({
+          where: {
+            queueToken,
+            status: {
+              in: ['WAITING', 'CALLED'],
+            },
+          },
+          include: {
+            queue: {
+              include: {
+                business: {
+                  select: {
+                    businessName: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+        
+        if (customer) {
+          queue = customer.queue;
+        }
+      }
+
+      if (!queue) {
+        await this.sendTextMessage(
+          phoneNumber,
+          '❌ *Código de fila inválido*\n\nEl código que enviaste no corresponde a ninguna fila activa. Verifica el código e intenta nuevamente.'
+        );
+        return;
+      }
+
+      // Verificar si el cliente ya está en la fila
+      const existingCustomer = await this.prisma.queueCustomer.findFirst({
+        where: {
+          queueId: queue.id,
+          phoneNumber: this.formatPhoneNumber(phoneNumber),
+          status: {
+            in: ['WAITING', 'CALLED'],
+          },
+        },
+      });
+
+      if (existingCustomer) {
+        const position = await this.prisma.queueCustomer.count({
+          where: {
+            queueId: queue.id,
+            position: {
+              lt: existingCustomer.position,
+            },
+            status: {
+              in: ['WAITING', 'CALLED'],
+            },
+          },
+        });
+
+        await this.sendTextMessage(
+          phoneNumber,
+          `ℹ️ *Ya estás en esta fila*\n\n` +
+            `📍 Fila: *${queue.name}*\n` +
+            `🔢 Tu posición: *${position + 1}*\n` +
+            `🎟️ Tu código: *${existingCustomer.queueToken}*\n\n` +
+            `Usa */estado* para ver tu posición actual.`
+        );
+        return;
+      }
+
+      // Verificar si la fila está llena
+      if (queue.maxSize && queue.currentSize >= queue.maxSize) {
+        await this.sendTextMessage(
+          phoneNumber,
+          `😔 *Fila llena*\n\n` +
+            `La fila "*${queue.name}*" ha alcanzado su capacidad máxima (${queue.maxSize} personas).\n\n` +
+            `Intenta más tarde o contacta al negocio directamente.`
+        );
+        return;
+      }
+
+      // Obtener la última posición
+      const lastPosition = await this.prisma.queueCustomer.findFirst({
+        where: {
+          queueId: queue.id,
+        },
+        orderBy: {
+          position: 'desc',
+        },
+      });
+
+      const nextPosition = (lastPosition?.position || 0) + 1;
+      const estimatedWaitTime = nextPosition * (queue.estimatedServiceTime || 10);
+      const customerQueueToken = this.generateQueueToken();
+
+      // Crear el cliente en la fila
+      const customer = await this.prisma.queueCustomer.create({
+        data: {
+          queueId: queue.id,
+          name: `Cliente ${phoneNumber.slice(-4)}`, // Nombre temporal
+          phoneNumber: this.formatPhoneNumber(phoneNumber),
+          position: nextPosition,
+          estimatedWaitTime,
+          queueToken: customerQueueToken,
+        },
+      });
+
+      // Actualizar el tamaño actual de la fila
+      await this.prisma.queue.update({
+        where: { id: queue.id },
+        data: {
+          currentSize: {
+            increment: 1,
+          },
+        },
+      });
+
+      // Enviar confirmación
+      await this.sendQueueJoinNotification(
+        phoneNumber,
+        queue.name,
+        nextPosition,
+        estimatedWaitTime,
+        customerQueueToken
+      );
+
+      // Registrar conversión QR si aplica
+      if (qrId) {
+        try {
+          const QRService = (await import('./qrService')).default;
+          await QRService.recordConversion(qrId);
+          logger.info('QR conversion recorded', {
+            qrId,
+            customerId: customer.id,
+            queueId: queue.id,
+            phoneNumber
+          });
+        } catch (error) {
+          logger.error('Failed to record QR conversion', {
+            error: error instanceof Error ? error.message : String(error),
+            qrId,
+            customerId: customer.id
+          });
+        }
+      }
+
+      // Emit event para actualizaciones en tiempo real
+      this.emit('customerAdded', {
+        queueId: queue.id,
+        customer,
+      });
+
+      logger.info('Customer joined queue via WhatsApp', {
+        customerId: customer.id,
+        queueId: queue.id,
+        phoneNumber,
+        position: nextPosition,
+        qrId: qrId || 'none'
+      });
+    } catch (error) {
+      logger.error('Failed to handle join queue by token', {
+        error: error instanceof Error ? error.message : String(error),
+        phoneNumber,
+        queueToken,
+      });
+
+      await this.sendTextMessage(
+        phoneNumber,
+        '❌ *Error al unirse a la fila*\n\nOcurrió un error al procesar tu solicitud. Intenta nuevamente o contacta al negocio.'
+      );
+    }
+  }
+
+  /**
+   * Comando: Unirse a fila
+   */
+  private async handleJoinCommand(
+    phoneNumber: string,
+    message: string
+  ): Promise<void> {
+    try {
+      // Buscar filas activas disponibles
+      const activeQueues = await this.prisma.queue.findMany({
+        where: {
+          status: 'ACTIVE',
+          OR: [
+            { maxSize: null },
+            {
+              currentSize: {
+                lt: this.prisma.queue.fields.maxSize,
+              },
+            },
+          ],
+        },
+        include: {
+          business: {
+            select: {
+              businessName: true,
+            },
+          },
+        },
+        take: 5, // Limitar a 5 filas
+      });
+
+      if (activeQueues.length === 0) {
+        await this.sendTextMessage(
+          phoneNumber,
+          '😔 *No hay filas disponibles*\n\nActualmente no hay filas activas disponibles. Intenta más tarde.'
+        );
+        return;
+      }
+
+      if (activeQueues.length === 1) {
+        // Si solo hay una fila, unirse automáticamente
+        const queue = activeQueues[0];
+        await this.handleJoinQueueByToken(phoneNumber, 'AUTO-JOIN');
+      } else {
+        // Si hay múltiples filas, mostrar opciones
+        let queueList = '📋 *Filas disponibles:*\n\n';
+        activeQueues.forEach((queue, index) => {
+          queueList += `${index + 1}. *${queue.name}*\n`;
+          queueList += `   🏢 ${queue.business.businessName}\n`;
+          queueList += `   👥 ${queue.currentSize}/${queue.maxSize || '∞'} personas\n`;
+          queueList += `   ⏱️ ~${queue.estimatedServiceTime || 10} min/persona\n\n`;
+        });
+
+        queueList += '💡 *Para unirte a una fila específica, envía el código QR del negocio.*';
+
+        await this.sendTextMessage(phoneNumber, queueList);
+      }
+    } catch (error) {
+      logger.error('Failed to handle join command', {
+        error: error instanceof Error ? error.message : String(error),
+        phoneNumber,
+        message,
+      });
+
+      await this.sendTextMessage(
+        phoneNumber,
+        '❌ *Error al buscar filas*\n\nOcurrió un error al buscar filas disponibles. Intenta nuevamente.'
+      );
+    }
+  }
+
+  /**
+   * Generar token único para cliente
+   */
+  private generateQueueToken(): string {
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 8);
+    return `${timestamp}-${random}`.toUpperCase();
   }
 
   /**
@@ -725,7 +1136,7 @@ class WhatsAppService extends EventEmitter {
    */
   private async findBusinessByPhoneNumberId(
     phoneNumberId: string
-  ): Promise<any> {
+  ): Promise<BusinessInfo | null> {
     try {
       // Por ahora, buscar por el phoneNumberId en la configuración
       // En el futuro, esto debería estar en una tabla de configuración de WhatsApp
@@ -783,7 +1194,7 @@ class WhatsAppService extends EventEmitter {
   /**
    * Obtener información del número de teléfono
    */
-  async getPhoneNumberInfo(): Promise<any> {
+  async getPhoneNumberInfo(): Promise<PhoneNumberInfo> {
     try {
       const response = await this.client.get(`/${this.config.phoneNumberId}`);
       return response.data;

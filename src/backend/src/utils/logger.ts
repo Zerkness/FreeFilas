@@ -1,5 +1,36 @@
 import winston from 'winston';
+import { Request, Response, NextFunction } from 'express';
 import { getEnv } from '../config/env';
+
+// Type definitions for logger
+interface LogMeta {
+  userId?: string;
+  requestId?: string;
+  businessId?: string;
+  context?: Record<string, unknown>;
+  timestamp?: string;
+}
+
+interface SecurityDetails {
+  ip?: string;
+  userAgent?: string;
+  userId?: string;
+  action?: string;
+  resource?: string;
+  metadata?: Record<string, unknown>;
+}
+
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    businessId?: string;
+    email?: string;
+  };
+}
+
+interface CustomResponse extends Response {
+  statusCode: number;
+}
 
 // Custom log format for development
 const developmentFormat = winston.format.combine(
@@ -40,10 +71,10 @@ const productionFormat = winston.format.combine(
       'key',
       'authorization',
     ];
-    const sanitizeObject = (obj: any): any => {
+    const sanitizeObject = (obj: unknown): unknown => {
       if (typeof obj !== 'object' || obj === null) return obj;
 
-      const result = { ...obj };
+      const result = { ...obj as Record<string, unknown> };
       for (const key in result) {
         if (sensitiveFields.some(field => key.toLowerCase().includes(field))) {
           result[key] = '***REDACTED***';
@@ -139,14 +170,14 @@ export const logger = new Proxy({} as winston.Logger, {
     if (!loggerInstance) {
       loggerInstance = createLogger();
     }
-    return (loggerInstance as any)[prop];
+    return (loggerInstance as any)[prop as string];
   },
 });
 
 // Helper functions for structured logging
 export const loggers = {
   // HTTP request logging
-  request: (req: any, res: any, duration?: number) => {
+  request: (req: AuthenticatedRequest, res: CustomResponse, duration?: number) => {
     const logData = {
       method: req.method,
       url: req.url,
@@ -240,7 +271,7 @@ export const loggers = {
     businessId?: string,
     queueId?: string,
     customerId?: string,
-    metadata?: any
+    metadata?: Record<string, unknown>
   ) => {
     const logData = {
       action,
@@ -255,7 +286,7 @@ export const loggers = {
   },
 
   // Performance logging
-  performance: (operation: string, duration: number, metadata?: any) => {
+  performance: (operation: string, duration: number, metadata?: Record<string, unknown>) => {
     const logData = {
       operation,
       duration: `${duration}ms`,
@@ -274,7 +305,7 @@ export const loggers = {
   security: (
     event: string,
     severity: 'low' | 'medium' | 'high' | 'critical',
-    details: any
+    details: SecurityDetails
   ) => {
     const logData = {
       event,
@@ -294,7 +325,7 @@ export const loggers = {
 };
 
 // Express middleware for request logging
-export const requestLogger = (req: any, res: any, next: any) => {
+export const requestLogger = (req: AuthenticatedRequest, res: CustomResponse, next: NextFunction) => {
   const start = Date.now();
 
   res.on('finish', () => {
@@ -306,7 +337,7 @@ export const requestLogger = (req: any, res: any, next: any) => {
 };
 
 // Error logging helper
-export const logError = (error: Error, context?: any) => {
+export const logError = (error: Error, context?: LogMeta) => {
   logger.error('Application Error', {
     message: error.message,
     stack: error.stack,

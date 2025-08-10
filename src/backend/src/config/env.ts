@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { logger } from '../utils/logger';
 
 // Environment schema validation
 const envSchema = z.object({
@@ -91,8 +92,8 @@ export function validateEnv(): Env {
 
     // Log successful validation in development
     if (env.NODE_ENV === 'development') {
-      console.log('✅ Environment variables validated successfully');
-      console.log('Environment configuration:', {
+      logger.info('✅ Environment variables validated successfully');
+      logger.debug('Environment configuration:', {
         NODE_ENV: env.NODE_ENV,
         PORT: env.PORT,
         DATABASE_URL: env.DATABASE_URL ? '***configured***' : 'missing',

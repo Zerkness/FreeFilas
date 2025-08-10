@@ -3,6 +3,19 @@ import RedisStore from 'connect-redis';
 import { redisManager } from './redis';
 import { logger } from '../utils/logger';
 
+// Type definitions for session
+interface SessionData {
+  userId?: string;
+  businessId?: string;
+  email?: string;
+  role?: string;
+  loginTime?: Date;
+  lastActivity?: Date;
+  ipAddress?: string;
+  userAgent?: string;
+  [key: string]: unknown;
+}
+
 /**
  * Session configuration with Redis store
  */
@@ -97,7 +110,7 @@ export class SessionService {
   /**
    * Get session data by session ID
    */
-  static async getSessionData(sessionId: string): Promise<any | null> {
+  static async getSessionData(sessionId: string): Promise<SessionData | null> {
     try {
       const redis = redisManager.getClient();
       const sessionKey = `freefilas:sess:${sessionId}`;

@@ -11,7 +11,7 @@ import { handleApiError } from '@/utils/api';
 interface UseFormOptions<T extends FieldValues> extends UseFormProps<T> {
   onSubmit?: (data: T) => Promise<void> | void
   onSuccess?: (data: T) => void
-  onError?: (error: any) => void
+  onError?: (error: unknown) => void
   showSuccessMessage?: boolean
   successMessage?: string
   showErrorMessage?: boolean
@@ -111,7 +111,7 @@ export const useForm = <T extends FieldValues>(
   )
 
   const setFieldValue = useCallback(
-    (fieldName: Path<T>, value: any) => {
+    (fieldName: Path<T>, value: unknown) => {
       form.setValue(fieldName, value, {
         shouldValidate: true,
         shouldDirty: true
@@ -179,7 +179,7 @@ export const useForm = <T extends FieldValues>(
  * Hook para manejo de formularios con validación en tiempo real
  */
 export const useFormWithValidation = <T extends FieldValues>(
-  validationSchema: any,
+  validationSchema: unknown,
   options: UseFormOptions<T> = {}
 ) => {
   return useForm<T>({

@@ -31,7 +31,7 @@ export const ApiErrorResponseSchema = ApiResponseSchema.extend({
   error: z.object({
     code: z.string(),
     message: z.string(),
-    details: z.any().optional(),
+    details: z.unknown().optional(),
     field: z.string().optional(),
   }),
   data: z.null().optional(),
@@ -62,7 +62,7 @@ export const ValidationErrorSchema = z.object({
   field: z.string(),
   message: z.string(),
   code: z.string(),
-  value: z.any().optional(),
+  value: z.unknown().optional(),
 });
 
 /**
@@ -81,7 +81,7 @@ export const RequestMetadataSchema = z.object({
  */
 export const WebSocketEventSchema = z.object({
   type: z.string(),
-  payload: z.any(),
+  payload: z.unknown(),
   timestamp: DateStringSchema,
   userId: UUIDSchema.optional(),
   businessId: UUIDSchema.optional(),
@@ -92,7 +92,7 @@ export const WebSocketEventSchema = z.object({
  * Esquema para parámetros de query
  */
 export const QueryParamsSchema = PaginationSchema.merge(SearchSchema).extend({
-  filter: z.record(z.string(), z.any()).optional(),
+  filter: z.record(z.string(), z.unknown()).optional(),
   include: z.array(z.string()).optional(),
   fields: z.array(z.string()).optional(),
 });
@@ -188,7 +188,7 @@ export const FileUploadResponseSchema = z.object({
  */
 export const BatchOperationSchema = z.object({
   operation: z.enum(['create', 'update', 'delete']),
-  items: z.array(z.any()).min(1, 'Al menos un item requerido').max(100, 'Máximo 100 items por batch'),
+  items: z.array(z.unknown()).min(1, 'Al menos un item requerido').max(100, 'Máximo 100 items por batch'),
 });
 
 /**
@@ -201,7 +201,7 @@ export const BatchOperationResponseSchema = z.object({
   results: z.array(z.object({
     index: z.number().int().min(0),
     success: z.boolean(),
-    data: z.any().optional(),
+    data: z.unknown().optional(),
     error: z.string().optional(),
   })),
 });
@@ -231,7 +231,7 @@ export const RateLimitInfoSchema = z.object({
  */
 export const WebhookPayloadSchema = z.object({
   event: z.string(),
-  data: z.any(),
+  data: z.unknown(),
   timestamp: DateStringSchema,
   signature: z.string(),
   version: z.string().default('1.0'),

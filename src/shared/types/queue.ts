@@ -120,7 +120,7 @@ export interface Customer {
   servedAt?: Date;
   leftAt?: Date;
   notes?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 /**

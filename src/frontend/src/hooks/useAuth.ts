@@ -23,8 +23,8 @@ export const useAuth = () => {
     try {
       await login(credentials)
       return { success: true, error: null }
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Error al iniciar sesión' }
+    } catch (error: unknown) {
+      return { success: false, error: (error as Error).message || 'Error al iniciar sesión' }
     }
   }, [login])
 
@@ -33,8 +33,8 @@ export const useAuth = () => {
     try {
       await register(data)
       return { success: true, error: null }
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Error al registrarse' }
+    } catch (error: unknown) {
+      return { success: false, error: (error as Error).message || 'Error al registrarse' }
     }
   }, [register])
 
@@ -43,8 +43,8 @@ export const useAuth = () => {
     try {
       await logout()
       return { success: true, error: null }
-    } catch (error: any) {
-      return { success: false, error: error.message || 'Error al cerrar sesión' }
+    } catch (error: unknown) {
+      return { success: false, error: (error as Error).message || 'Error al cerrar sesión' }
     }
   }, [logout])
 

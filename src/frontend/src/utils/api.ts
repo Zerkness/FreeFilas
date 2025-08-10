@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
-import type { AuthResponse } from '@/types/auth';
+import type { AuthResponse as _AuthResponse } from '@/types/auth';
 
 /**
  * Cliente API centralizado para todas las peticiones HTTP
@@ -98,38 +98,38 @@ export const clearStoredTokens = (): void => {
 /**
  * Funciones de utilidad para peticiones API
  */
-export const get = async <T = any>(
+export const get = async <T = unknown>(
   url: string,
   config?: AxiosRequestConfig
 ): Promise<AxiosResponse<T>> => {
   return apiClient.get<T>(url, config)
 }
 
-export const post = async <T = any>(
+export const post = async <T = unknown>(
   url: string,
-  data?: any,
+  data?: unknown,
   config?: AxiosRequestConfig
 ): Promise<AxiosResponse<T>> => {
   return apiClient.post<T>(url, data, config)
 }
 
-export const put = async <T = any>(
+export const put = async <T = unknown>(
   url: string,
-  data?: any,
+  data?: unknown,
   config?: AxiosRequestConfig
 ): Promise<AxiosResponse<T>> => {
   return apiClient.put<T>(url, data, config)
 }
 
-export const patch = async <T = any>(
+export const patch = async <T = unknown>(
   url: string,
-  data?: any,
+  data?: unknown,
   config?: AxiosRequestConfig
 ): Promise<AxiosResponse<T>> => {
   return apiClient.patch<T>(url, data, config)
 }
 
-export const del = async <T = any>(
+export const del = async <T = unknown>(
   url: string,
   config?: AxiosRequestConfig
 ): Promise<AxiosResponse<T>> => {
@@ -142,7 +142,7 @@ export const del = async <T = any>(
 export const uploadFile = async (
   url: string,
   file: File,
-  onUploadProgress?: (progressEvent: any) => void
+  onUploadProgress?: (progressEvent: unknown) => void
 ): Promise<AxiosResponse> => {
   const formData = new FormData()
   formData.append('file', file)
@@ -178,40 +178,56 @@ export const downloadFile = async (
 }
 
 /**
+ * Type guard para verificar si es un error de Axios
+ */
+function isAxiosError(error: unknown): error is { response?: { status: number; data?: { message?: string } }; request?: unknown; message?: string } {
+  return typeof error === 'object' && error !== null && ('response' in error || 'request' in error || 'message' in error)
+}
+
+/**
  * Función para manejar errores de API de forma consistente
  */
-export const handleApiError = (error: any): string => {
-  if (error.response) {
-    // El servidor respondió con un código de error
-    const { status, data } = error.response
-    
-    switch (status) {
-      case 400:
-        return data.message || 'Datos inválidos'
-      case 401:
-        return 'No autorizado. Por favor, inicia sesión nuevamente'
-      case 403:
-        return 'No tienes permisos para realizar esta acción'
-      case 404:
-        return 'Recurso no encontrado'
-      case 409:
-        return data.message || 'Conflicto con los datos existentes'
-      case 422:
-        return data.message || 'Datos de entrada inválidos'
-      case 429:
-        return 'Demasiadas peticiones. Intenta nuevamente más tarde'
-      case 500:
-        return 'Error interno del servidor. Intenta nuevamente más tarde'
-      default:
-        return data.message || `Error del servidor (${status})`
+export const handleApiError = (error: unknown): string => {
+  if (isAxiosError(error)) {
+    if (error.response) {
+      // El servidor respondió con un código de error
+      const { status, data } = error.response
+      
+      switch (status) {
+        case 400:
+          return data?.message || 'Datos inválidos'
+        case 401:
+          return 'No autorizado. Por favor, inicia sesión nuevamente'
+        case 403:
+          return 'No tienes permisos para realizar esta acción'
+        case 404:
+          return 'Recurso no encontrado'
+        case 409:
+          return data?.message || 'Conflicto con los datos existentes'
+        case 422:
+          return data?.message || 'Datos de entrada inválidos'
+        case 429:
+          return 'Demasiadas peticiones. Intenta nuevamente más tarde'
+        case 500:
+          return 'Error interno del servidor. Intenta nuevamente más tarde'
+        default:
+          return data?.message || `Error del servidor (${status})`
+      }
+    } else if (error.request) {
+      // La petición fue hecha pero no se recibió respuesta
+      return 'Error de conexión. Verifica tu conexión a internet'
+    } else if (error.message) {
+      // Algo más causó el error
+      return error.message
     }
-  } else if (error.request) {
-    // La petición fue hecha pero no se recibió respuesta
-    return 'Error de conexión. Verifica tu conexión a internet'
-  } else {
-    // Algo más causó el error
-    return error.message || 'Error inesperado'
   }
+  
+  // Fallback para errores no reconocidos
+  if (error instanceof Error) {
+    return error.message
+  }
+  
+  return 'Error inesperado'
 }
 
 /**

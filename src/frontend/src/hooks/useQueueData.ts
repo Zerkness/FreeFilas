@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from '../../../shared/types/queue';
+import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from '@/shared/types/queue';
 import { queueApi } from '../services/queueApi';
 import { useQueueSocket } from './useQueueSocket';
 import { App } from 'antd';

@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
-import type { Customer as QueueCustomer, CustomerStatus } from '../../../shared/types/queue';
+import type { Customer as QueueCustomer, CustomerStatus } from '@/shared/types/queue';
 import { queueApi } from '../services/queueApi';
 import { App, Modal } from 'antd';
 import { ExclamationCircleOutlined } from '@ant-design/icons';
 
 interface UseCustomerActionsProps {
   onSuccess?: () => void;
-  onError?: (error: any) => void;
+  onError?: (error: unknown) => void;
 }
 
 export const useCustomerActions = ({
@@ -19,7 +19,7 @@ export const useCustomerActions = ({
     onSuccess?.();
   }, [onSuccess]);
 
-  const handleError = useCallback((error: any, defaultMessage: string) => {
+  const handleError = useCallback((error: unknown, defaultMessage: string) => {
     console.error(error);
     message.error(defaultMessage);
     onError?.(error);

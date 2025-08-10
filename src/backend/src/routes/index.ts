@@ -3,6 +3,7 @@ import healthRoutes from './health';
 import authRoutes from './auth';
 import queueRoutes from './queues';
 import whatsappRoutes from './whatsapp';
+import qrRoutes from './qr';
 import analyticsRoutes from './analytics';
 import metricsRoutes from './metrics';
 
@@ -13,6 +14,7 @@ router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/queues', queueRoutes);
 router.use('/whatsapp', whatsappRoutes);
+router.use('/qr', qrRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/metrics', metricsRoutes);
 
@@ -27,6 +29,7 @@ router.get('/', (req, res) => {
       auth: '/api/auth',
       queues: '/api/queues',
       whatsapp: '/api/whatsapp',
+      qr: '/api/qr',
       analytics: '/api/analytics',
       metrics: '/api/metrics',
     },

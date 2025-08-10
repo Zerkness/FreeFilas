@@ -4,7 +4,7 @@
 /**
  * Respuesta estándar de la API
  */
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
@@ -46,7 +46,7 @@ export interface ValidationError {
   field: string;
   message: string;
   code: string;
-  value?: any;
+  value?: unknown;
 }
 
 /**
@@ -77,7 +77,7 @@ export type WebSocketEventType =
 /**
  * Estructura de evento WebSocket
  */
-export interface WebSocketEvent<T = any> {
+export interface WebSocketEvent<T = unknown> {
   type: WebSocketEventType;
   data: T;
   queueId?: string;
@@ -94,7 +94,7 @@ export interface QueryParams {
   search?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
-  filter?: Record<string, any>;
+  filter?: Record<string, unknown>;
 }
 
 /**

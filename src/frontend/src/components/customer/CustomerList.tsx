@@ -23,7 +23,7 @@ import {
   SearchOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
-import type { Queue, Customer as QueueCustomer, CustomerStatus } from "../../../../shared/types/queue";
+import type { Queue, Customer as QueueCustomer, CustomerStatus } from "@/shared/types/queue";
 import { queueApi } from '../../services/queueApi';
 import { useSocketStore } from '../../store/socketStore';
 import CustomerActions from './CustomerActions';
@@ -191,7 +191,7 @@ const CustomerList: React.FC<CustomerListProps> = ({
         { text: 'Se fue', value: 'LEFT' },
         { text: 'No se presentó', value: 'NO_SHOW' }
       ],
-      onFilter: (value: any, record: QueueCustomer) => record.status === value,
+      onFilter: (value: string | number | boolean, record: QueueCustomer) => record.status === value,
       render: (status: CustomerStatus) => (
         <Tag color={getStatusColor(status)}>
           {getStatusText(status)}

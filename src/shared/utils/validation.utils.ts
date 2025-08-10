@@ -301,7 +301,7 @@ export function sanitizeInput(input: string, options: {
 /**
  * Valida múltiples campos usando un esquema
  */
-export function validateFields(data: Record<string, any>, schema: Record<string, {
+export function validateFields(data: Record<string, unknown>, schema: Record<string, {
   required?: boolean;
   type?: 'string' | 'number' | 'boolean' | 'email' | 'phone' | 'url' | 'uuid';
   minLength?: number;
@@ -309,7 +309,7 @@ export function validateFields(data: Record<string, any>, schema: Record<string,
   min?: number;
   max?: number;
   pattern?: RegExp;
-  custom?: (value: any) => boolean | string;
+  custom?: (value: unknown) => boolean | string;
 }>): {
   isValid: boolean;
   errors: Record<string, string[]>;
@@ -419,7 +419,7 @@ export function validateFields(data: Record<string, any>, schema: Record<string,
 /**
  * Valida si un objeto tiene todas las propiedades requeridas
  */
-export function validateRequiredFields(obj: Record<string, any>, requiredFields: string[]): {
+export function validateRequiredFields(obj: Record<string, unknown>, requiredFields: string[]): {
   isValid: boolean;
   missingFields: string[];
 } {
@@ -447,7 +447,7 @@ export function validateEnum<T>(value: T, allowedValues: T[]): boolean {
 /**
  * Valida si un array tiene elementos únicos
  */
-export function validateUniqueArray<T>(array: T[], keyExtractor?: (item: T) => any): boolean {
+export function validateUniqueArray<T>(array: T[], keyExtractor?: (item: T) => unknown): boolean {
   if (!Array.isArray(array)) return false;
   
   const seen = new Set();

@@ -3,6 +3,19 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { logger } from '../utils/logger';
 
+// Type definitions for analytics
+interface WhereClause {
+  joinedAt?: {
+    gte?: Date;
+    lte?: Date;
+  };
+  queueId?: string;
+  status?: string;
+  servedAt?: {
+    not?: null;
+  };
+}
+
 const router = Router();
 const prisma = new PrismaClient();
 
@@ -134,7 +147,7 @@ router.get('/queues', async (req: Request, res: Response) => {
       : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
 
     // Build where clause
-    const whereClause: any = {
+    const whereClause: WhereClause = {
       joinedAt: {
         gte: start,
         lte: end,

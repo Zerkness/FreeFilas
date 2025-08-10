@@ -27,13 +27,34 @@ export class AppError extends Error {
   }
 }
 
+// Error details interfaces
+interface ValidationErrorDetail {
+  field: string;
+  message: string;
+  code: string;
+}
+
+interface DatabaseErrorDetail {
+  field?: string | string[];
+  constraint?: string;
+  table?: string;
+}
+
+interface MulterErrorDetail {
+  code: string;
+  field?: string;
+  limit?: number;
+}
+
+type ErrorDetails = ValidationErrorDetail[] | DatabaseErrorDetail | MulterErrorDetail | Record<string, unknown>;
+
 // Error response interface
 interface ErrorResponse {
   success: false;
   error: {
     code: string;
     message: string;
-    details?: any;
+    details?: ErrorDetails;
     stack?: string;
   };
   meta: {
@@ -55,7 +76,7 @@ export const errorHandler = (
   let statusCode = 500;
   let errorCode = 'INTERNAL_ERROR';
   let message = 'Error interno del servidor';
-  let details: any = undefined;
+  let details: ErrorDetails | undefined = undefined;
 
   // Log the error
   logger.error('Error caught by global handler', {
@@ -137,7 +158,10 @@ export const errorHandler = (
     statusCode = 400;
     errorCode = 'FILE_UPLOAD_ERROR';
 
-    switch ((error as any).code) {
+    const multerError = error as { code: string; field?: string; limit?: number };
+    details = { code: multerError.code, field: multerError.field, limit: multerError.limit };
+    
+    switch (multerError.code) {
       case 'LIMIT_FILE_SIZE':
         message = 'Archivo demasiado grande';
         break;
@@ -206,7 +230,7 @@ export const notFoundHandler = (
  * Wraps async route handlers to catch errors automatically
  */
 export const asyncHandler = (
-  fn: (req: Request, res: Response, next: NextFunction) => Promise<any>
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<void>
 ) => {
   return (req: Request, res: Response, next: NextFunction) => {
     Promise.resolve(fn(req, res, next)).catch(next);
@@ -216,12 +240,18 @@ export const asyncHandler = (
 /**
  * Validation error helper
  */
-export const createValidationError = (message: string, field?: string) => {
-  const error = new AppError(message, 400, 'VALIDATION_ERROR');
-  if (field) {
-    (error as any).field = field;
+// Extended AppError for validation errors
+class ValidationAppError extends AppError {
+  public field?: string;
+  
+  constructor(message: string, field?: string) {
+    super(message, 400, 'VALIDATION_ERROR');
+    this.field = field;
   }
-  return error;
+}
+
+export const createValidationError = (message: string, field?: string) => {
+  return new ValidationAppError(message, field);
 };
 
 /**

@@ -1,6 +1,68 @@
 import { redisManager, CacheService } from '../config/redis';
 import { logger } from '../utils/logger';
 
+// Type definitions for cache service
+interface QueueData {
+  id: string;
+  businessId: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  maxCapacity?: number;
+  estimatedWaitTime?: number;
+  currentCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface UserSessionData {
+  userId: string;
+  businessId?: string;
+  email: string;
+  role: string;
+  permissions: string[];
+  lastActivity: Date;
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+interface BusinessData {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  isActive: boolean;
+  plan: string;
+  settings: Record<string, unknown>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface QueueStats {
+  queueId: string;
+  totalCustomers: number;
+  averageWaitTime: number;
+  completedToday: number;
+  currentWaitTime: number;
+  peakHours: Array<{ hour: number; count: number }>;
+  timestamp: Date;
+}
+
+interface AnalyticsData {
+  businessId: string;
+  period: string;
+  metrics: {
+    totalQueues: number;
+    totalCustomers: number;
+    averageWaitTime: number;
+    completionRate: number;
+    customerSatisfaction?: number;
+  };
+  trends: Record<string, number[]>;
+  timestamp: Date;
+}
+
 /**
  * Enhanced cache service for FreeFilas application
  */
@@ -15,14 +77,14 @@ export class AppCacheService {
   }
 
   // Generic cache helpers
-  static async set(key: string, value: any, ttl: number = 3600, tags?: string[]): Promise<void> {
+  static async set<T>(key: string, value: T, ttl: number = 3600, tags?: string[]): Promise<void> {
     if (tags && tags.length > 0) {
       return await this.cacheService.setWithTags(key, value, tags, ttl);
     }
     return await this.cacheService.set(key, value, ttl);
   }
 
-  static async get<T = any>(key: string): Promise<T | null> {
+  static async get<T = unknown>(key: string): Promise<T | null> {
     return await this.cacheService.get<T>(key);
   }
 
@@ -33,7 +95,7 @@ export class AppCacheService {
   /**
    * Cache queue data
    */
-  static async cacheQueue(queueId: string, queueData: any, ttl: number = 300): Promise<void> {
+  static async cacheQueue(queueId: string, queueData: QueueData, ttl: number = 300): Promise<void> {
     const key = `queue:${queueId}`;
     await this.set(key, queueData, ttl, ['queue', `business:${queueData.businessId}`]);
     logger.debug(`Queue cached: ${queueId}`);
@@ -42,7 +104,7 @@ export class AppCacheService {
   /**
    * Get cached queue data
    */
-  static async getCachedQueue(queueId: string): Promise<any | null> {
+  static async getCachedQueue(queueId: string): Promise<QueueData | null> {
     const key = `queue:${queueId}`;
     return await this.get(key);
   }
@@ -50,7 +112,7 @@ export class AppCacheService {
   /**
    * Cache user session data
    */
-  static async cacheUserSession(userId: string, sessionData: any, ttl: number = 3600): Promise<void> {
+  static async cacheUserSession(userId: string, sessionData: UserSessionData, ttl: number = 3600): Promise<void> {
     const key = `user:session:${userId}`;
     await this.set(key, sessionData, ttl, ['user', 'session']);
     logger.debug(`User session cached: ${userId}`);
@@ -59,7 +121,7 @@ export class AppCacheService {
   /**
    * Get cached user session
    */
-  static async getCachedUserSession(userId: string): Promise<any | null> {
+  static async getCachedUserSession(userId: string): Promise<UserSessionData | null> {
     const key = `user:session:${userId}`;
     return await this.get(key);
   }
@@ -67,7 +129,7 @@ export class AppCacheService {
   /**
    * Cache business data
    */
-  static async cacheBusiness(businessId: string, businessData: any, ttl: number = 600): Promise<void> {
+  static async cacheBusiness(businessId: string, businessData: BusinessData, ttl: number = 600): Promise<void> {
     const key = `business:${businessId}`;
     await this.set(key, businessData, ttl, ['business']);
     logger.debug(`Business cached: ${businessId}`);
@@ -76,7 +138,7 @@ export class AppCacheService {
   /**
    * Get cached business data
    */
-  static async getCachedBusiness(businessId: string): Promise<any | null> {
+  static async getCachedBusiness(businessId: string): Promise<BusinessData | null> {
     const key = `business:${businessId}`;
     return await this.get(key);
   }
@@ -84,7 +146,7 @@ export class AppCacheService {
   /**
    * Cache queue statistics
    */
-  static async cacheQueueStats(queueId: string, stats: any, ttl: number = 60): Promise<void> {
+  static async cacheQueueStats(queueId: string, stats: QueueStats, ttl: number = 60): Promise<void> {
     const key = `queue:stats:${queueId}`;
     await this.set(key, stats, ttl, ['queue', 'stats']);
     logger.debug(`Queue stats cached: ${queueId}`);
@@ -93,7 +155,7 @@ export class AppCacheService {
   /**
    * Get cached queue statistics
    */
-  static async getCachedQueueStats(queueId: string): Promise<any | null> {
+  static async getCachedQueueStats(queueId: string): Promise<QueueStats | null> {
     const key = `queue:stats:${queueId}`;
     return await this.get(key);
   }
@@ -174,7 +236,7 @@ export class AppCacheService {
   /**
    * Cache business analytics data
    */
-  static async cacheAnalytics(businessId: string, period: string, data: any, ttl: number = 1800): Promise<void> {
+  static async cacheAnalytics(businessId: string, period: string, data: AnalyticsData, ttl: number = 1800): Promise<void> {
     const key = `analytics:${businessId}:${period}`;
     await this.set(key, data, ttl, ['analytics', `business:${businessId}`]);
     logger.debug(`Analytics cached: ${businessId}:${period}`);
@@ -183,7 +245,7 @@ export class AppCacheService {
   /**
    * Get cached analytics data
    */
-  static async getCachedAnalytics(businessId: string, period: string): Promise<any | null> {
+  static async getCachedAnalytics(businessId: string, period: string): Promise<AnalyticsData | null> {
     const key = `analytics:${businessId}:${period}`;
     return await this.get(key);
   }
@@ -281,7 +343,7 @@ export class AppCacheService {
   /**
    * Cache metrics data
    */
-  static async cacheMetrics(key: string, data: any, ttl: number = 3600): Promise<void> {
+  static async cacheMetrics(key: string, data: Record<string, unknown>, ttl: number = 3600): Promise<void> {
     await this.set(key, data, ttl, ['metrics']);
     logger.debug(`Metrics cached: ${key}`);
   }
@@ -289,8 +351,8 @@ export class AppCacheService {
   /**
    * Get cached metrics data
    */
-  static async getCachedMetrics(key: string): Promise<any | null> {
-    return await this.get(key);
+  static async getCachedMetrics(key: string): Promise<Record<string, unknown> | null> {
+    return await this.get<Record<string, unknown>>(key);
   }
 
   /**

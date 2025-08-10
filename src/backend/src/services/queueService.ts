@@ -14,7 +14,7 @@ interface CreateQueueData {
   description?: string;
   maxSize?: number;
   estimatedServiceTime?: number;
-  settings?: any;
+  settings?: Record<string, unknown>;
 }
 
 interface AddCustomerData {
@@ -857,6 +857,47 @@ class QueueService extends EventEmitter {
   ): number {
     // Tiempo estimado = (posición - 1) * tiempo de servicio
     return Math.max(0, (position - 1) * serviceTime);
+  }
+
+  /**
+   * Buscar cliente en fila
+   */
+  async findCustomerInQueue(
+    queueId: string,
+    phoneNumber: string
+  ): Promise<QueueCustomer | null> {
+    try {
+      const customer = await this.prisma.queueCustomer.findFirst({
+        where: {
+          queueId,
+          phoneNumber,
+          status: {
+            in: ['WAITING', 'CALLED'],
+          },
+        },
+        include: {
+          queue: {
+            select: {
+              name: true,
+              business: {
+                select: {
+                  businessName: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      return customer;
+    } catch (error) {
+      logger.error('Failed to find customer in queue', {
+        error: error instanceof Error ? error.message : String(error),
+        queueId,
+        phoneNumber,
+      });
+      throw error;
+    }
   }
 
   /**

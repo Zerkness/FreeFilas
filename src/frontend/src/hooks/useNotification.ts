@@ -26,7 +26,7 @@ interface UseNotificationProps {
     info: (content: string, duration?: number, onClose?: () => void, key?: string | number) => void
     loading: (content: string, duration?: number) => void
     destroy: () => void
-    config: (options: any) => void
+    config: (options: unknown) => void
   }
   notificationApi?: {
     success: (config: NotificationArgsProps) => void
@@ -35,7 +35,7 @@ interface UseNotificationProps {
     info: (config: NotificationArgsProps) => void
     open: (config: NotificationArgsProps) => void
     destroy: () => void
-    config: (options: any) => void
+    config: (options: unknown) => void
   }
 }
 
@@ -250,7 +250,7 @@ export const useApiNotification = ({ messageApi, notificationApi }: UseNotificat
       showError = true
     } = options
 
-    let loadingKey: any = null
+    let loadingKey: string | number | null = null
 
     try {
       if (showLoading) {
@@ -268,7 +268,7 @@ export const useApiNotification = ({ messageApi, notificationApi }: UseNotificat
       }
 
       return result
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (loadingKey) {
         clearMessages()
       }

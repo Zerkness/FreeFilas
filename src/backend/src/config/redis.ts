@@ -20,11 +20,6 @@ class RedisManager {
         socket: {
           connectTimeout: 5000,
           lazyConnect: true,
-        },
-        // Socket options for Redis v5+
-        socket: {
-          connectTimeout: 5000,
-          lazyConnect: true,
           reconnectStrategy: (retries) => {
             if (retries > 10) {
               logger.error('Redis max retry attempts reached');
@@ -150,7 +145,7 @@ export class CacheService {
   /**
    * Set cache with TTL
    */
-  async set(key: string, value: any, ttlSeconds = 3600): Promise<void> {
+  async set(key: string, value: unknown, ttlSeconds = 3600): Promise<void> {
     try {
       const serializedValue = JSON.stringify(value);
       await this.redis.setEx(key, ttlSeconds, serializedValue);
@@ -208,7 +203,7 @@ export class CacheService {
   /**
    * Set cache with pattern-based invalidation
    */
-  async setWithTags(key: string, value: any, tags: string[], ttlSeconds = 3600): Promise<void> {
+  async setWithTags(key: string, value: unknown, tags: string[], ttlSeconds = 3600): Promise<void> {
     await this.set(key, value, ttlSeconds);
     
     // Store tags for invalidation

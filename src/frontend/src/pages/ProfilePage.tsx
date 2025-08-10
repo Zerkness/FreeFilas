@@ -17,7 +17,7 @@ const ProfilePage: React.FC = () => {
 
   const handleEdit = () => {
     // TODO: Implementar edición de perfil
-    console.log('Editar perfil')
+    // Placeholder for profile editing functionality
   }
 
   return (

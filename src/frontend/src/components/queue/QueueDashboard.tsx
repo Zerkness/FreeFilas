@@ -3,7 +3,7 @@ import { Card, Row, Col, Typography, Button, Space, Statistic, Tag, Alert, Empty
 import { PlusOutlined, ReloadOutlined, SettingOutlined, WhatsAppOutlined, PlayCircleOutlined, PauseCircleOutlined, UserOutlined, ClockCircleOutlined, MessageOutlined, TrophyOutlined, BarChartOutlined } from '@ant-design/icons';
 import { useSocketStore } from '../../store/socketStore';
 import { useAuthStore } from '../../store/authStore';
-import type { Queue, QueueStatus } from '../../../../shared/types/queue';
+import type { Queue, QueueStatus } from '@/shared/types/queue';
 import QueueCard from './QueueCard';
 import CreateQueueModal from './CreateQueueModal';
 import { queueApi } from '../../services/queueApi';

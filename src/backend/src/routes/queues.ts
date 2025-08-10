@@ -90,4 +90,18 @@ router.get('/:id/stats', authenticateToken, QueueController.getQueueStats);
  */
 router.delete('/:id', authenticateToken, QueueController.deleteQueue);
 
+/**
+ * @route POST /api/queues/join
+ * @desc Join queue by token (public endpoint for QR codes)
+ * @access Public
+ */
+router.post('/join', QueueController.joinQueueByToken);
+
+/**
+ * @route GET /api/queues/:id/info
+ * @desc Get public queue information
+ * @access Public
+ */
+router.get('/:id/info', QueueController.getQueueInfo);
+
 export default router;

@@ -43,6 +43,13 @@ const updateCustomerStatusSchema = z.object({
   }),
 });
 
+const joinQueueSchema = z.object({
+  queueId: z.string().min(1, 'Queue ID is required'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  phoneNumber: z.string().min(10, 'Phone number must be at least 10 characters'),
+  queueToken: z.string().optional(),
+});
+
 export class QueueController {
   static async callNextCustomer(req: Request, res: Response): Promise<void> {
     try {
@@ -701,6 +708,176 @@ export class QueueController {
         success: false,
         error: 'Internal server error',
         message: 'An error occurred while deleting the queue',
+        timestamp: new Date().toISOString(),
+      } as ApiResponse);
+    }
+  }
+
+  /**
+   * Join queue by token (public endpoint)
+   */
+  static async joinQueueByToken(req: Request, res: Response): Promise<void> {
+    try {
+      const validatedData = joinQueueSchema.parse(req.body);
+      const { queueId, name, phoneNumber, queueToken } = validatedData;
+
+      // Verificar que la fila existe y está activa
+      const queue = await queueService.getQueue(queueId);
+      if (!queue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      if (queue.status !== 'ACTIVE') {
+        res.status(400).json({
+          success: false,
+          error: 'Queue not active',
+          message: 'This queue is not currently accepting new customers',
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      // Verificar si el cliente ya está en la fila
+      const existingCustomer = await queueService.findCustomerInQueue(
+        queueId,
+        phoneNumber
+      );
+
+      if (existingCustomer) {
+        res.status(409).json({
+          success: false,
+          error: 'Already in queue',
+          message: 'You are already in this queue',
+          data: existingCustomer,
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      // Verificar capacidad de la fila
+      if (queue.maxSize && queue.currentSize >= queue.maxSize) {
+        res.status(400).json({
+          success: false,
+          error: 'Queue full',
+          message: 'This queue has reached its maximum capacity',
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      // Agregar cliente a la fila
+      const customer = await queueService.addCustomer({
+        queueId,
+        name,
+        phoneNumber,
+      });
+
+      logger.info('Customer joined queue via public endpoint', {
+        customerId: customer.id,
+        queueId,
+        phoneNumber,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: {
+          customer,
+          queue: {
+            id: queue.id,
+            name: queue.name,
+            estimatedWaitTime: queue.estimatedServiceTime,
+          },
+        },
+        message: 'Successfully joined the queue',
+        timestamp: new Date().toISOString(),
+      } as ApiResponse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          success: false,
+          error: 'Validation error',
+          message: error.errors[0].message,
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      logger.error('Join queue by token error', {
+        error: error instanceof Error ? error.message : error,
+      });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while joining the queue',
+        timestamp: new Date().toISOString(),
+      } as ApiResponse);
+    }
+  }
+
+  /**
+   * Get public queue information
+   */
+  static async getQueueInfo(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+
+      if (!id) {
+        res.status(400).json({
+          success: false,
+          error: 'Bad Request',
+          message: 'Queue ID is required',
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      const queue = await queueService.getQueue(id);
+      if (!queue) {
+        res.status(404).json({
+          success: false,
+          error: 'Queue not found',
+          message: 'The requested queue does not exist',
+          timestamp: new Date().toISOString(),
+        } as ApiResponse);
+        return;
+      }
+
+      // Retornar solo información pública
+      const publicQueueInfo = {
+        id: queue.id,
+        name: queue.name,
+        description: queue.description,
+        status: queue.status,
+        currentSize: queue.currentSize,
+        maxSize: queue.maxSize,
+        estimatedServiceTime: queue.estimatedServiceTime,
+        business: {
+          name: queue.business?.businessName || 'Unknown Business',
+        },
+        isActive: queue.status === 'ACTIVE',
+        isFull: queue.maxSize ? queue.currentSize >= queue.maxSize : false,
+      };
+
+      res.status(200).json({
+        success: true,
+        data: publicQueueInfo,
+        message: 'Queue information retrieved successfully',
+        timestamp: new Date().toISOString(),
+      } as ApiResponse);
+    } catch (error) {
+      logger.error('Get queue info error', {
+        error: error instanceof Error ? error.message : error,
+      });
+      res.status(500).json({
+        success: false,
+        error: 'Internal server error',
+        message: 'An error occurred while retrieving queue information',
         timestamp: new Date().toISOString(),
       } as ApiResponse);
     }

@@ -4,6 +4,66 @@ import { logger } from '../utils/logger';
 import { performance } from 'perf_hooks';
 import os from 'os';
 
+// Type definitions for monitoring
+interface SystemMetrics {
+  cpuUsage: number;
+  memoryUsage: number;
+  freeMemory: number;
+  totalMemory: number;
+  uptime: number;
+  loadAverage: number[];
+  platform: string;
+  nodeVersion: string;
+}
+
+interface ApplicationMetrics {
+  processMemory: NodeJS.MemoryUsage;
+  eventLoopLag: number;
+  activeHandles: number;
+  activeRequests: number;
+  uptime: number;
+}
+
+interface RedisMetrics {
+  status: 'connected' | 'disconnected';
+  latency: number;
+  memoryUsage: string;
+  totalKeys: number;
+  hitRate: number;
+  uptime: number;
+  error?: string;
+}
+
+interface DatabaseMetrics {
+  status: 'connected' | 'disconnected';
+  activeConnections: number;
+  totalQueries: number;
+  averageQueryTime: number;
+  error?: string;
+}
+
+interface MonitoringAlert {
+  type: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  message: string;
+  value: number;
+  threshold: number;
+  timestamp?: number;
+}
+
+interface AlertsData {
+  alerts: MonitoringAlert[];
+  timestamp: number;
+}
+
+interface CombinedMetrics {
+  timestamp: number;
+  system: SystemMetrics;
+  application: ApplicationMetrics;
+  redis: RedisMetrics;
+  database: DatabaseMetrics;
+}
+
 /**
  * Real-time monitoring service for FreeFilas
  */
@@ -174,8 +234,8 @@ export class MonitoringService {
     return {
       processMemory: process.memoryUsage(),
       eventLoopLag,
-      activeHandles: (process as any)._getActiveHandles().length,
-      activeRequests: (process as any)._getActiveRequests().length,
+      activeHandles: (process as NodeJS.Process & { _getActiveHandles(): unknown[] })._getActiveHandles().length,
+      activeRequests: (process as NodeJS.Process & { _getActiveRequests(): unknown[] })._getActiveRequests().length,
       uptime: process.uptime(),
     };
   }
@@ -271,7 +331,7 @@ export class MonitoringService {
   /**
    * Check for alerts based on thresholds
    */
-  static async checkAlerts(metrics: any): Promise<void> {
+  static async checkAlerts(metrics: CombinedMetrics): Promise<void> {
     const alerts: Array<{
       type: string;
       severity: 'low' | 'medium' | 'high' | 'critical';
@@ -353,7 +413,7 @@ export class MonitoringService {
   /**
    * Store alerts in Redis
    */
-  static async storeAlerts(alerts: any[]): Promise<void> {
+  static async storeAlerts(alerts: MonitoringAlert[]): Promise<void> {
     const timestamp = Date.now();
     
     try {
@@ -380,14 +440,14 @@ export class MonitoringService {
   /**
    * Get latest metrics
    */
-  static async getLatestMetrics(): Promise<any | null> {
+  static async getLatestMetrics(): Promise<CombinedMetrics | null> {
     return await AppCacheService.getCachedMetrics('metrics:latest');
   }
 
   /**
    * Get metrics history
    */
-  static async getMetricsHistory(hours: number = 24): Promise<any[]> {
+  static async getMetricsHistory(hours: number = 24): Promise<CombinedMetrics[]> {
     try {
       const redis = redisManager.getClient();
       const endTime = Date.now();
@@ -423,7 +483,7 @@ export class MonitoringService {
   /**
    * Get latest alerts
    */
-  static async getLatestAlerts(): Promise<any | null> {
+  static async getLatestAlerts(): Promise<AlertsData | null> {
     return await AppCacheService.getCachedMetrics('alerts:latest');
   }
 

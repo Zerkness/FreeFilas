@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from "../../../shared/types/queue";
+import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from "@/shared/types/queue";
 
 interface CreateQueueData {
   name: string;

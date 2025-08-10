@@ -6,18 +6,21 @@ import path from 'path';
 // Use process.cwd() to get the current working directory (backend folder)
 dotenv.config({ path: path.join(process.cwd(), '.env') });
 
-console.log('✅ Environment variables loaded');
-console.log('DATABASE_URL:', process.env.DATABASE_URL ? 'present' : 'missing');
-console.log('JWT_SECRET:', process.env.JWT_SECRET ? 'present' : 'missing');
+// Environment variables loaded - using logger instead of console.log
 
 // Now import other modules
-import express from 'express';
+import express, { Request } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
+
+// Type definitions for server
+interface RequestWithRawBody extends Request {
+  rawBody?: string;
+}
 
 // Import environment configuration
 import {
@@ -118,7 +121,7 @@ if (process.env.NODE_ENV !== 'test') {
 app.use(
   express.json({
     limit: '10mb',
-    verify: (req: any, _res, buf) => {
+    verify: (req: RequestWithRawBody, _res, buf) => {
       try {
         req.rawBody = buf.toString('utf8');
       } catch (e) {

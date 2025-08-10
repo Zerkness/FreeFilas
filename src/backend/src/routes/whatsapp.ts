@@ -1,4 +1,9 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+
+// Extended Request interface for rawBody
+interface RequestWithRawBody extends Request {
+  rawBody?: string;
+}
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import crypto from 'crypto';
@@ -8,12 +13,72 @@ import { logger } from '../utils/logger';
 import { authenticateToken } from '../middleware/auth';
 import { getWhatsAppConfig } from '../config/env';
 import { whatsappRateLimit } from '../middleware/rateLimit';
+import { rateLimitMiddleware } from '../middleware/cache.middleware';
+import { eventEmitter } from '../lib/events';
+import { queueService } from '../services/queueService';
+
+// WhatsApp Message Interface
+interface WhatsAppMessage {
+  type: 'text' | 'template' | 'interactive' | 'image' | 'document';
+  text?: { body: string };
+  template?: {
+    name: string;
+    language: { code: string };
+    components?: unknown[];
+  };
+  interactive?: unknown;
+  image?: { link: string; caption?: string };
+  document?: { link: string; filename?: string };
+}
+
+// WhatsApp Webhook Value Interface
+interface WhatsAppWebhookValue {
+  messages?: Array<{
+    id: string;
+    from: string;
+    type: string;
+    timestamp: string;
+    text?: { body: string };
+    image?: { id: string; mime_type: string; sha256: string };
+    document?: { id: string; filename: string; mime_type: string };
+    interactive?: unknown;
+  }>;
+  statuses?: Array<{
+    id: string;
+    status: string;
+    timestamp: string;
+    recipient_id: string;
+  }>;
+}
 
 const router = Router();
 const prisma = new PrismaClient();
 const whatsappService = new WhatsAppService(getWhatsAppConfig());
 
 // Validation schemas
+const contactSchema = z.object({
+  profile: z.object({
+    name: z.string(),
+  }),
+  wa_id: z.string(),
+});
+
+const statusSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  timestamp: z.string(),
+  recipient_id: z.string(),
+  conversation: z.object({
+    id: z.string(),
+    expiration_timestamp: z.string().optional(),
+  }).optional(),
+  pricing: z.object({
+    billable: z.boolean(),
+    pricing_model: z.string(),
+    category: z.string(),
+  }).optional(),
+});
+
 const webhookSchema = z.object({
   object: z.string(),
   entry: z.array(
@@ -29,7 +94,7 @@ const webhookSchema = z.object({
                 phone_number_id: z.string(),
               })
               .optional(),
-            contacts: z.array(z.any()).optional(),
+            contacts: z.array(contactSchema).optional(),
             messages: z
               .array(
                 z.object({
@@ -45,7 +110,7 @@ const webhookSchema = z.object({
                 })
               )
               .optional(),
-            statuses: z.array(z.any()).optional(),
+            statuses: z.array(statusSchema).optional(),
           }),
           field: z.string(),
         })
@@ -57,7 +122,7 @@ const webhookSchema = z.object({
 /**
  * Middleware to verify WhatsApp webhook signature
  */
-const verifyWhatsAppSignature = (req: Request, res: Response, next: any) => {
+const verifyWhatsAppSignature = (req: Request, res: Response, next: NextFunction) => {
   try {
     const signature = req.get('X-Hub-Signature-256');
     const { appSecret } = getWhatsAppConfig();
@@ -80,7 +145,7 @@ const verifyWhatsAppSignature = (req: Request, res: Response, next: any) => {
     }
 
     // Prefer raw body captured by body parser verify hook
-    const rawBody = (req as any).rawBody ?? JSON.stringify(req.body);
+    const rawBody = (req as RequestWithRawBody).rawBody ?? JSON.stringify(req.body);
     const expectedSignature = 'sha256=' + crypto
       .createHmac('sha256', appSecret)
       .update(rawBody, 'utf8')
@@ -118,10 +183,10 @@ const verifyWhatsAppSignature = (req: Request, res: Response, next: any) => {
 /**
  * Middleware for webhook idempotency
  */
-const webhookIdempotency = async (req: Request, res: Response, next: any) => {
+const webhookIdempotency = async (req: Request, res: Response, next: NextFunction) => {
   try {
     // Create stable idempotency key by hashing the raw request body
-    const rawBody = (req as any).rawBody ?? JSON.stringify(req.body);
+    const rawBody = (req as RequestWithRawBody).rawBody ?? JSON.stringify(req.body);
     const hash = crypto.createHash('sha256').update(rawBody, 'utf8').digest('hex');
     const idempotencyKey = `whatsapp:webhook:${hash}`;
 
@@ -332,8 +397,391 @@ router.get('/status', async (req: Request, res: Response) => {
   }
 });
 
-// Helper functions
-async function processMessages(value: any) {
+// Helper function para enviar mensajes de WhatsApp
+async function sendWhatsAppMessage(phoneNumber: string, message: WhatsAppMessage) {
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: phoneNumber,
+          ...message,
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      logger.error('Failed to send WhatsApp message', {
+        status: response.status,
+        error: errorData,
+        phoneNumber,
+      });
+      throw new Error(`WhatsApp API error: ${response.status}`);
+    }
+
+    const result = await response.json();
+    logger.info('WhatsApp message sent successfully', {
+      phoneNumber,
+      messageId: result.messages?.[0]?.id,
+    });
+
+    return result;
+  } catch (error) {
+    logger.error('Error sending WhatsApp message', {
+      error: error instanceof Error ? error.message : String(error),
+      phoneNumber,
+    });
+    throw error;
+  }
+}
+
+// Helper functions para manejo de comandos
+async function handleQueueTokenJoin(phoneNumber: string, queueToken: string) {
+  try {
+    // Buscar la fila por token
+    const queue = await prisma.queue.findFirst({
+      where: {
+        queueToken,
+        isActive: true,
+      },
+      include: {
+        business: {
+          select: {
+            businessName: true,
+          },
+        },
+      },
+    });
+
+    if (!queue) {
+      await sendWhatsAppMessage(phoneNumber, {
+         type: 'text',
+         text: {
+           body: '❌ Código de fila no válido o fila inactiva. Por favor verifica el código QR.',
+         },
+       });
+      return;
+    }
+
+    // Verificar si el cliente ya está en la fila
+    const existingCustomer = await prisma.queueCustomer.findFirst({
+      where: {
+        queueId: queue.id,
+        phoneNumber,
+        status: 'WAITING',
+      },
+    });
+
+    if (existingCustomer) {
+      const position = await prisma.queueCustomer.count({
+        where: {
+          queueId: queue.id,
+          status: 'WAITING',
+          createdAt: {
+            lte: existingCustomer.createdAt,
+          },
+        },
+      });
+      await sendWhatsAppMessage(phoneNumber, {
+         type: 'text',
+         text: {
+           body: `✅ Ya estás en la fila "${queue.name}" de ${queue.business.businessName}.\n\n📍 Tu posición: ${position}\n🕐 Tiempo estimado: ${existingCustomer.estimatedWaitTime || 10} min`,
+         },
+       });
+      return;
+    }
+
+    // Verificar capacidad de la fila
+    if (queue.maxCapacity && queue.currentSize >= queue.maxCapacity) {
+      await sendWhatsAppMessage(phoneNumber, {
+         type: 'text',
+         text: {
+           body: `❌ La fila "${queue.name}" está llena. Capacidad máxima: ${queue.maxCapacity}`,
+         },
+       });
+      return;
+    }
+
+    // Agregar cliente a la fila
+    const customer = await prisma.queueCustomer.create({
+      data: {
+        queueId: queue.id,
+        name: phoneNumber,
+        phoneNumber,
+        status: 'WAITING',
+        estimatedWaitTime: queue.estimatedWaitTime || 10,
+      },
+    });
+
+    const position = await prisma.queueCustomer.count({
+      where: {
+        queueId: queue.id,
+        status: 'WAITING',
+        createdAt: {
+          lte: customer.createdAt,
+        },
+      },
+    });
+
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: `🎉 ¡Te has unido exitosamente!\n\n📋 Fila: "${queue.name}"\n🏢 Negocio: ${queue.business.businessName}\n📍 Tu posición: ${position}\n🕐 Tiempo estimado: ${customer.estimatedWaitTime} min\n\n💡 Envía "estado" para consultar tu posición.`,
+       },
+     });
+
+  } catch (error) {
+    logger.error('Error joining queue by token', {
+      error: error instanceof Error ? error.message : String(error),
+      phoneNumber,
+      queueToken,
+    });
+    
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: '❌ Error al unirse a la fila. Por favor intenta nuevamente.',
+       },
+     });
+  }
+}
+
+async function handleJoinQueueRequest(phoneNumber: string) {
+  try {
+    // Buscar filas activas
+    const activeQueues = await prisma.queue.findMany({
+      where: {
+        isActive: true,
+      },
+      include: {
+        business: {
+          select: {
+            name: true,
+          },
+        },
+      },
+      take: 10,
+    });
+
+    if (activeQueues.length === 0) {
+      await sendWhatsAppMessage(phoneNumber, {
+         type: 'text',
+         text: {
+           body: '❌ No hay filas activas disponibles en este momento.',
+         },
+       });
+      return;
+    }
+
+    if (activeQueues.length === 1) {
+      // Auto-unirse si solo hay una fila
+      await handleQueueTokenJoin(phoneNumber, activeQueues[0].queueToken);
+      return;
+    }
+
+    // Mostrar lista de filas disponibles
+    let message = '📋 *Filas disponibles:*\n\n';
+    activeQueues.forEach((queue, index) => {
+      message += `${index + 1}. **${queue.name}**\n`;
+      message += `   🏢 ${queue.business.name}\n`;
+      message += `   👥 ${queue.currentSize}/${queue.maxCapacity || '∞'} personas\n`;
+      message += `   ⏱️ ~${queue.estimatedWaitTime || 0} min promedio\n\n`;
+    });
+
+    message += '💡 *Para unirte a una fila específica, escanea su código QR o envía el código de la fila.*';
+
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: message,
+       },
+     });
+
+  } catch (error) {
+    logger.error('Error handling join queue request', {
+      error: error instanceof Error ? error.message : String(error),
+      phoneNumber,
+    });
+    
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: '❌ Error al buscar filas disponibles. Por favor intenta nuevamente.',
+       },
+     });
+  }
+}
+
+async function handleStatusRequest(phoneNumber: string) {
+  try {
+    // Buscar cliente en filas activas
+    const customerInQueue = await prisma.queueCustomer.findFirst({
+      where: {
+        phoneNumber,
+        status: {
+          in: ['WAITING', 'CALLED'],
+        },
+      },
+      include: {
+        queue: {
+          select: {
+            name: true,
+            business: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    if (!customerInQueue) {
+      await sendWhatsAppMessage(phoneNumber, {
+         type: 'text',
+         text: {
+           body: '❌ No estás en ninguna fila actualmente.\n\n💡 Envía "fila" para ver las filas disponibles.',
+         },
+       });
+      return;
+    }
+
+    const position = await prisma.queueCustomer.count({
+      where: {
+        queueId: customerInQueue.queueId,
+        status: 'WAITING',
+        createdAt: {
+          lte: customerInQueue.createdAt,
+        },
+      },
+    });
+
+    const statusEmoji = customerInQueue.status === 'CALLED' ? '📢' : '⏳';
+    const statusText = customerInQueue.status === 'CALLED' ? 'Te están llamando' : 'Esperando';
+
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: `${statusEmoji} *Estado de tu turno:*\n\n📋 Fila: "${customerInQueue.queue.name}"\n🏢 Negocio: ${customerInQueue.queue.business.name}\n📍 Posición: ${position}\n⏱️ Tiempo estimado: ${customerInQueue.estimatedWaitTime} min\n🔄 Estado: ${statusText}`,
+       },
+     });
+
+  } catch (error) {
+    logger.error('Error handling status request', {
+      error: error instanceof Error ? error.message : String(error),
+      phoneNumber,
+    });
+    
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: '❌ Error al consultar tu estado. Por favor intenta nuevamente.',
+       },
+     });
+  }
+}
+
+async function handleLeaveQueueRequest(phoneNumber: string) {
+  try {
+    // Buscar cliente en filas activas
+    const customerInQueue = await prisma.queueCustomer.findFirst({
+      where: {
+        phoneNumber,
+        status: {
+          in: ['WAITING', 'CALLED'],
+        },
+      },
+      include: {
+        queue: {
+          select: {
+            name: true,
+            business: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    if (!customerInQueue) {
+      await sendWhatsAppMessage(phoneNumber, {
+         type: 'text',
+         text: {
+           body: '❌ No estás en ninguna fila actualmente.',
+         },
+       });
+      return;
+    }
+
+    // Actualizar estado del cliente
+    await prisma.queueCustomer.update({
+      where: { id: customerInQueue.id },
+      data: { status: 'CANCELLED' },
+    });
+
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: `✅ Has salido exitosamente de la fila "${customerInQueue.queue.name}" de ${customerInQueue.queue.business.name}.`,
+       },
+     });
+
+  } catch (error) {
+    logger.error('Error handling leave queue request', {
+      error: error instanceof Error ? error.message : String(error),
+      phoneNumber,
+    });
+    
+    await sendWhatsAppMessage(phoneNumber, {
+       type: 'text',
+       text: {
+         body: '❌ Error al salir de la fila. Por favor intenta nuevamente.',
+       },
+     });
+  }
+}
+
+async function handleHelpRequest(phoneNumber: string) {
+  const helpMessage = `🤖 *Comandos disponibles:*\n\n` +
+    `📋 *"fila"* - Ver filas disponibles\n` +
+    `📍 *"estado"* - Consultar tu posición\n` +
+    `🚪 *"salir"* - Abandonar la fila\n` +
+    `❓ *"ayuda"* - Mostrar esta ayuda\n\n` +
+    `💡 *Tip:* También puedes enviar el código QR de una fila para unirte directamente.`;
+
+  await sendWhatsAppMessage(phoneNumber, {
+     type: 'text',
+     text: {
+       body: helpMessage,
+     },
+   });
+}
+
+async function handleDefaultResponse(phoneNumber: string) {
+  await sendWhatsAppMessage(phoneNumber, {
+    type: 'text',
+    text: {
+      body: '❓ No entiendo ese comando.\n\n💡 Envía "ayuda" para ver los comandos disponibles.',
+    },
+  });
+}
+
+async function processMessages(value: WhatsAppWebhookValue) {
   try {
     if (!value.messages || value.messages.length === 0) {
       return;
@@ -363,7 +811,7 @@ async function processMessages(value: any) {
   }
 }
 
-async function processMessageStatus(value: any) {
+async function processMessageStatus(value: WhatsAppWebhookValue) {
   try {
     if (!value.statuses || value.statuses.length === 0) {
       return;
@@ -402,24 +850,37 @@ async function processTextMessage(from: string, text: string) {
       command,
     });
 
-    // TODO: Implement command processing logic
+    // Verificar si es un token de fila (formato: XXXXXX-XXXXXX)
+    const queueTokenPattern = /^[A-Z0-9]{6,}-[A-Z0-9]{6,}$/;
+    if (queueTokenPattern.test(text.toUpperCase())) {
+      // Procesar como token de fila
+      await handleQueueTokenJoin(from, text.toUpperCase());
+      return;
+    }
+
     switch (command) {
       case 'turno':
       case 'fila':
-        // Handle queue join request
+      case 'join':
+      case 'unir':
+        await handleJoinQueueRequest(from);
         break;
       case 'estado':
-        // Handle status request
+      case 'status':
+        await handleStatusRequest(from);
         break;
       case 'cancelar':
-        // Handle cancellation request
+      case 'salir':
+      case 'leave':
+        await handleLeaveQueueRequest(from);
         break;
       case 'ayuda':
       case 'help':
-        // Send help message
+        await handleHelpRequest(from);
         break;
       default:
-        // Send default response
+        // Enviar mensaje de ayuda por defecto
+        await handleDefaultResponse(from);
         break;
     }
   } catch (error) {

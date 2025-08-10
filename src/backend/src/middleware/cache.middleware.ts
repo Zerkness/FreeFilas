@@ -2,6 +2,19 @@ import { Request, Response, NextFunction } from 'express';
 import { AppCacheService } from '../services/cache.service';
 import { logger } from '../utils/logger';
 
+// Type definitions for middleware
+interface CacheableResponse {
+  success: boolean;
+  data: unknown;
+  message?: string;
+  meta?: Record<string, unknown>;
+}
+
+interface ExtendedResponse extends Response {
+  json: (data: CacheableResponse | unknown) => Response;
+  send: (data: CacheableResponse | unknown) => Response;
+}
+
 /**
  * Cache middleware for API responses
  */
@@ -33,7 +46,7 @@ export const cacheMiddleware = (ttl: number = 300, keyGenerator?: (req: Request)
       const originalJson = res.json.bind(res);
       
       // Override json method to cache response
-      res.json = function(data: any) {
+      (res as ExtendedResponse).json = function(data: CacheableResponse | unknown) {
         // Cache the response
         AppCacheService.set(cacheKey, data, ttl, ['api'])
           .then(() => {
@@ -48,7 +61,7 @@ export const cacheMiddleware = (ttl: number = 300, keyGenerator?: (req: Request)
         
         // Call original json method
         return originalJson(data);
-      } as any;
+      };
 
       next();
     } catch (error) {
@@ -107,7 +120,7 @@ export const rateLimitMiddleware = (options: {
       if (!skipSuccessfulRequests || !skipFailedRequests) {
         const originalSend = res.send.bind(res);
         
-        res.send = function(data: any) {
+        (res as ExtendedResponse).send = function(data: CacheableResponse | unknown) {
           const statusCode = res.statusCode;
           const isSuccess = statusCode >= 200 && statusCode < 400;
           const isFailure = statusCode >= 400;
@@ -132,7 +145,7 @@ export const rateLimitMiddleware = (options: {
           }
           
           return originalSend(data);
-        } as any;
+        };
       }
 
       next();
@@ -221,7 +234,7 @@ export const cacheInvalidationMiddleware = (tags: string[] | ((req: Request) => 
     };
 
     // Override response methods to invalidate cache on successful operations
-    res.json = function(data: any) {
+    (res as ExtendedResponse).json = function(data: CacheableResponse | unknown) {
       const statusCode = res.statusCode;
       
       if (statusCode >= 200 && statusCode < 300) {
@@ -229,9 +242,9 @@ export const cacheInvalidationMiddleware = (tags: string[] | ((req: Request) => 
       }
       
       return originalJson(data);
-    } as any;
+    };
 
-    res.send = function(data: any) {
+    (res as ExtendedResponse).send = function(data: CacheableResponse | unknown) {
       const statusCode = res.statusCode;
       
       if (statusCode >= 200 && statusCode < 300) {
@@ -239,7 +252,7 @@ export const cacheInvalidationMiddleware = (tags: string[] | ((req: Request) => 
       }
       
       return originalSend(data);
-    } as any;
+    };
 
     next();
   };

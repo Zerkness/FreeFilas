@@ -1,4 +1,4 @@
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   message?: string;
@@ -22,13 +22,13 @@ export interface ErrorResponse {
   statusCode: number;
   timestamp: string;
   path?: string;
-  details?: any;
+  details?: Record<string, unknown> | string[];
 }
 
 export interface ValidationError {
   field: string;
   message: string;
-  value?: any;
+  value?: unknown;
 }
 
 export interface PaginationQuery {
@@ -48,7 +48,7 @@ export interface WhatsAppMessage {
 
 export interface WebhookPayload {
   event: string;
-  data: any;
+  data: Record<string, unknown>;
   timestamp: Date;
   businessId: string;
 }

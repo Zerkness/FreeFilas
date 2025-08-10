@@ -71,7 +71,7 @@ export interface WhatsAppMessage {
   readAt?: Date;
   errorCode?: string;
   errorMessage?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 /**
@@ -176,7 +176,7 @@ export interface SendMessageRequest {
   content: MessageContent;
   queueId?: string;
   customerId?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 /**

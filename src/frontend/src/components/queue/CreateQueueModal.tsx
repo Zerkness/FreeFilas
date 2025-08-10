@@ -5,10 +5,20 @@ import { TeamOutlined, ClockCircleOutlined, SettingOutlined, WhatsAppOutlined, C
 const { TextArea } = Input;
 const { Text } = Typography;
 
+interface QueueFormValues {
+  name: string;
+  description?: string;
+  maxCapacity: number;
+  estimatedWaitTime: number;
+  isActive: boolean;
+  allowNotifications: boolean;
+  requiresAppointment: boolean;
+}
+
 interface CreateQueueModalProps {
   visible: boolean;
   onCancel: () => void;
-  onSubmit: (values: any) => void;
+  onSubmit: (values: QueueFormValues) => void;
 }
 
 const CreateQueueModal: React.FC<CreateQueueModalProps> = ({

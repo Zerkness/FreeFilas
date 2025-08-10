@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Form } from 'antd';
-import type { Customer as QueueCustomer } from '../../../shared/types/queue';
+import type { Customer as QueueCustomer } from '@/shared/types/queue';
 
 interface CustomerFormData {
   name: string;
@@ -78,7 +78,7 @@ export const useCustomerForm = ({
       phoneNumber: [
         { required: true, message: 'El número de teléfono es requerido' },
         {
-          validator: (_: any, value: string) => {
+          validator: (_: unknown, value: string) => {
             if (!value) return Promise.resolve();
             
             if (!validatePhoneNumber(value)) {
@@ -110,13 +110,13 @@ export const useCustomerForm = ({
       
       await onSubmit?.(formattedValues);
       form.resetFields();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Form submission error:', error);
       
       // Handle validation errors from server
       if (error.response?.data?.errors) {
         const serverErrors: Record<string, string> = {};
-        error.response.data.errors.forEach((err: any) => {
+        error.response.data.errors.forEach((err: { field?: string; message: string }) => {
           if (err.field) {
             serverErrors[err.field] = err.message;
           }

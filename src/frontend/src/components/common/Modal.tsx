@@ -1,5 +1,6 @@
 import React from 'react'
 import { Modal as AntModal, Button, Space, Typography } from 'antd'
+import type { ButtonProps } from 'antd'
 import {
   ExclamationCircleOutlined,
   CheckCircleOutlined,
@@ -30,8 +31,8 @@ interface ModalProps extends BaseModalProps {
   onOk?: () => void
   okText?: string
   cancelText?: string
-  okButtonProps?: any
-  cancelButtonProps?: any
+  okButtonProps?: ButtonProps
+  cancelButtonProps?: ButtonProps
   confirmLoading?: boolean
   closable?: boolean
 }
@@ -46,9 +47,9 @@ interface FormModalProps extends BaseModalProps {
   submitLoading?: boolean
   submitDisabled?: boolean
   showReset?: boolean
-  submitButtonProps?: any
-  resetButtonProps?: any
-  cancelButtonProps?: any
+  submitButtonProps?: ButtonProps
+  resetButtonProps?: ButtonProps
+  cancelButtonProps?: ButtonProps
 }
 
 interface ConfirmModalOptions {
