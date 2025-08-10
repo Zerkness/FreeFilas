@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Form } from 'antd';
-import { QueueCustomer } from '@/types/queue';
+import type { Customer as QueueCustomer } from '../../../shared/types/queue';
 
 interface CustomerFormData {
   name: string;

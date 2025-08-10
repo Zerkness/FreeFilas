@@ -6,7 +6,7 @@ import {
   DeleteOutlined,
   ClockCircleOutlined
 } from '@ant-design/icons';
-import { QueueCustomer, CustomerStatus } from '@/types/queue';
+import type { Customer as QueueCustomer, CustomerStatus } from "../../../../shared/types/queue";
 
 interface CustomerActionsProps {
   customer: QueueCustomer;

@@ -1,5 +1,14 @@
 # 🔒 Guía de Seguridad - FreeFilas
 
+## 🧭 Resumen Ejecutivo Técnico (WhatsApp & Webhooks)
+- HTTPS obligatorio para todos los endpoints públicos (API y Webhooks). No se permite tráfico HTTP plano.
+- Verificación de firma de webhooks (App Secret) obligatoria en cada request entrante de WhatsApp.
+- WAF recomendado en el borde (Cloudflare/AWS WAF) con reglas específicas para rutas de webhooks.
+- Gestión segura de secretos: tokens de WhatsApp y App Secret en Secret Manager (no repositorio), rotación periódica.
+- Rate limiting y throttling en endpoints sensibles para mitigar abuso y picos.
+- Registro y auditoría: logging de eventos críticos (webhook deliveries, validaciones, fallos), sin datos sensibles en logs.
+- Monitoreo y alertas: uptime, latencia, errores de firma, y uso de rate limits con umbrales (>80%).
+
 ## 🚨 IMPORTANTE: Repositorio Privado
 
 **Este repositorio DEBE mantenerse PRIVADO** por las siguientes razones críticas:

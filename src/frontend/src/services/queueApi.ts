@@ -1,5 +1,5 @@
-import { apiClient } from './api';
-import { Queue, QueueCustomer, CustomerStatus, QueueStatus } from '@/types/queue';
+import axios from "axios";
+import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from "../../../shared/types/queue";
 
 interface CreateQueueData {
   name: string;

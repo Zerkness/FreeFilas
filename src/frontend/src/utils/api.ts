@@ -1,6 +1,6 @@
-import axios from 'axios'
-import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
-import type { AuthResponse } from '@/types/auth'
+import axios from 'axios';
+import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import type { AuthResponse } from '@/types/auth';
 
 /**
  * Cliente API centralizado para todas las peticiones HTTP

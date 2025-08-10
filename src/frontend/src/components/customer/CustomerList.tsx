@@ -10,7 +10,7 @@ import {
   Typography, 
   Avatar,
   Popconfirm,
-  message,
+  App,
   Tooltip
 } from 'antd';
 import { 
@@ -23,9 +23,9 @@ import {
   SearchOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
-import { Queue, QueueCustomer, CustomerStatus } from '@/types/queue';
-import { queueApi } from '@/services/queueApi';
-import { useSocketStore } from '@/store/socketStore';
+import type { Queue, Customer as QueueCustomer, CustomerStatus } from "../../../../shared/types/queue";
+import { queueApi } from '../../services/queueApi';
+import { useSocketStore } from '../../store/socketStore';
 import CustomerActions from './CustomerActions';
 
 const { Text } = Typography;
@@ -45,6 +45,7 @@ const CustomerList: React.FC<CustomerListProps> = ({
   onClose, 
   queue 
 }) => {
+  const { message } = App.useApp();
   const [customers, setCustomers] = useState<QueueCustomer[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchText, setSearchText] = useState('');

@@ -6,16 +6,35 @@ import { useAuthStore } from '@/store/authStore'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
 import DashboardPage from '@/pages/DashboardPage'
+import ProfilePage from '@/pages/ProfilePage'
 import ProtectedRoute from '@/components/common/ProtectedRoute'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 
 function App() {
   const initializeAuth = useAuthStore((state) => state.initializeAuth)
   const isLoading = useAuthStore((state) => state.isLoading)
+  const token = useAuthStore((state) => state.token)
 
   useEffect(() => {
-    initializeAuth()
-  }, [])
+    // DESARROLLO: Desactivar verificación de autenticación para trabajar en el dashboard
+    // const wasTemporarySession = sessionStorage.getItem('freefilas-auth-session')
+    // const { rememberMe } = useAuthStore.getState()
+    
+    // if (token) {
+    //   // If we have a token but it was a temporary session and browser was restarted
+    //   // (no session marker means browser was closed and reopened)
+    //   if (!rememberMe && !wasTemporarySession) {
+    //     // Clear auth for temporary sessions after browser restart
+    //     useAuthStore.getState().clearAuth()
+    //     return
+    //   }
+    //   // Token exists and either rememberMe is true or session is still active
+    //   // Let onRehydrateStorage handle the initialization
+    // } else {
+    //   // No token, initialize auth (will redirect to login if needed)
+    //   initializeAuth()
+    // }
+  }, [initializeAuth, token])
 
   if (isLoading) {
     return <LoadingSpinner />
@@ -62,6 +81,15 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <DashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
                   </ProtectedRoute>
                 }
               />

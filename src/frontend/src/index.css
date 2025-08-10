@@ -1,7 +1,5 @@
-/* Tailwind directives temporarily disabled due to PostCSS configuration issues */
-/* @tailwind base; */
-/* @tailwind components; */
-/* @tailwind utilities; */
+/* Tailwind directives */
+@import "./tailwind.css";
 
 /* Custom CSS Variables for FreeFilas */
 :root {

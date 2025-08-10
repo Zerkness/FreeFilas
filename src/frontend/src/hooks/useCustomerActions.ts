@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { QueueCustomer, CustomerStatus } from '@/types/queue';
-import { queueApi } from '@/services/queueApi';
-import { message, Modal } from 'antd';
+import type { Customer as QueueCustomer, CustomerStatus } from '../../../shared/types/queue';
+import { queueApi } from '../services/queueApi';
+import { App, Modal } from 'antd';
 import { ExclamationCircleOutlined } from '@ant-design/icons';
 
 interface UseCustomerActionsProps {
@@ -13,8 +13,9 @@ export const useCustomerActions = ({
   onSuccess,
   onError
 }: UseCustomerActionsProps = {}) => {
+  const { message } = App.useApp();
   
-  const handleSuccess = useCallback((message: string) => {
+  const handleSuccess = useCallback((successMessage: string) => {
     onSuccess?.();
   }, [onSuccess]);
 
@@ -22,7 +23,7 @@ export const useCustomerActions = ({
     console.error(error);
     message.error(defaultMessage);
     onError?.(error);
-  }, [onError]);
+  }, [onError, message]);
 
   // Call next customer in queue
   const callNextCustomer = useCallback(async (queueId: string) => {

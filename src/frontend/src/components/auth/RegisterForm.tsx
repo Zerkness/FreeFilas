@@ -4,11 +4,29 @@ import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined, ShopOutlined }
 import { useAuthStore } from '@/store/authStore'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from '@/hooks/useForm'
-import { useNotification } from '@/hooks/useNotification'
+import { App } from 'antd'
 import { InputField, SelectField } from '@/components/common/FormField'
+import { z } from 'zod'
 import { validateEmail, validatePassword, validatePhone, validateBusinessName } from '@/utils/validation'
 import { BUSINESS_CATEGORIES } from '@/utils/constants'
-import * as yup from 'yup'
+
+// Función para obtener etiquetas legibles de las categorías
+const getCategoryLabel = (category: string): string => {
+  const categoryLabels: Record<string, string> = {
+    restaurant: 'Restaurante',
+    healthcare: 'Salud y Medicina',
+    retail: 'Retail y Comercio',
+    government: 'Gobierno',
+    banking: 'Banca y Finanzas',
+    education: 'Educación',
+    entertainment: 'Entretenimiento',
+    automotive: 'Automotriz',
+    beauty: 'Belleza y Estética',
+    fitness: 'Deportes y Fitness',
+    other: 'Otro'
+  };
+  return categoryLabels[category] || category;
+}
 
 interface RegisterFormData {
   firstName: string
@@ -21,36 +39,43 @@ interface RegisterFormData {
   businessCategory: string
 }
 
-const registerSchema = yup.object().shape({
-  firstName: yup.string().required('El nombre es requerido'),
-  lastName: yup.string().required('El apellido es requerido'),
-  email: yup
+const registerSchema = z.object({
+  firstName: z.string().min(1, 'El nombre es requerido'),
+  lastName: z.string().min(1, 'El apellido es requerido'),
+  email: z
     .string()
-    .required('El correo electrónico es requerido')
-    .test('email', 'Ingresa un correo electrónico válido', validateEmail),
-  password: yup
+    .min(1, 'El correo electrónico es requerido')
+    .refine(validateEmail, 'Ingresa un correo electrónico válido'),
+  password: z
     .string()
-    .required('La contraseña es requerida')
-    .test('password', 'La contraseña debe tener al menos 8 caracteres', validatePassword),
-  confirmPassword: yup
+    .min(1, 'La contraseña es requerida')
+    .refine(validatePassword, 'La contraseña debe tener al menos 8 caracteres'),
+  confirmPassword: z
     .string()
-    .required('Confirma tu contraseña')
-    .oneOf([yup.ref('password')], 'Las contraseñas no coinciden'),
-  phone: yup
+    .min(1, 'Confirma tu contraseña'),
+  phone: z
     .string()
-    .required('El teléfono es requerido')
-    .test('phone', 'Ingresa un número de teléfono válido', validatePhone),
-  businessName: yup
+    .min(1, 'El teléfono es requerido')
+    .refine((value) => {
+      if (!value) return false;
+      // Permitir espacios en el número de teléfono
+      const cleanPhone = value.replace(/\s/g, '');
+      return validatePhone(cleanPhone);
+    }, 'Ingresa un número de teléfono válido'),
+  businessName: z
     .string()
-    .required('El nombre del negocio es requerido')
-    .test('businessName', 'Ingresa un nombre de negocio válido', validateBusinessName),
-  businessCategory: yup.string().required('Selecciona una categoría')
+    .min(1, 'El nombre del negocio es requerido')
+    .refine(validateBusinessName, 'Ingresa un nombre de negocio válido'),
+  businessCategory: z.string().min(1, 'Selecciona una categoría')
+}).refine((data) => data.password === data.confirmPassword, {
+  message: 'Las contraseñas no coinciden',
+  path: ['confirmPassword']
 })
 
 export const RegisterForm: React.FC = () => {
   const register = useAuthStore((state) => state.register)
   const navigate = useNavigate()
-  const { success } = useNotification()
+  const { message } = App.useApp()
 
   const {
     control,
@@ -72,10 +97,10 @@ export const RegisterForm: React.FC = () => {
     onSubmit: async (data) => {
       const { confirmPassword, ...registerData } = data
       await register(registerData)
-      success('Registro exitoso')
-      navigate('/dashboard')
+      navigate('/login')
     },
-    successMessage: 'Bienvenido a FreeFilas'
+    successMessage: 'Bienvenido a FreeFilas',
+    messageApi: message
   })
 
   return (
@@ -174,7 +199,10 @@ export const RegisterForm: React.FC = () => {
                   control={control}
                   label="Categoría del negocio"
                   placeholder="Selecciona una categoría"
-                  options={BUSINESS_CATEGORIES}
+                  options={BUSINESS_CATEGORIES.map(category => ({
+                    label: getCategoryLabel(category),
+                    value: category
+                  }))}
                   error={errors.businessCategory}
                 />
               </Col>

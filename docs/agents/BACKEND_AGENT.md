@@ -1,62 +1,137 @@
 # 🤖 Agente Backend Dev (Node.js + Express)
 
-## 🎯 Misión
-Crear una API robusta y escalable para FreeFilas, manejando la lógica de negocio, colas virtuales en tiempo real y integración con WhatsApp Business API.
+## 🎯 Misión ÉPICA 4 - PRIORIDAD MÁXIMA 🔥
+**OBJETIVO CRÍTICO**: Implementar la integración completa WhatsApp Business API + Sistema QR dinámico para completar el flujo **QR → WhatsApp → Fila Virtual** que diferencia FreeFilas de toda la competencia.
 
-## 📋 Responsabilidades Principales
+**ESTADO ACTUAL**: Épicas 1-3 completadas (95%), listo para Épica 4
+**DEADLINE**: Semanas 7-8 (MVP crítico)
+**DEPENDENCIAS**: Ninguna - puede comenzar inmediatamente
 
-### 1. **Diseño de API REST/GraphQL**
-- Endpoints para gestión de filas
-- Autenticación y autorización
-- Validación de datos
-- Documentación con Swagger
+## 🚀 TAREAS CRÍTICAS ÉPICA 4 (Semanas 7-8)
 
-### 2. **Gestión de Colas Virtuales**
-- Algoritmos de priorización
-- Tiempo real con WebSockets
+### 🔥 **SPRINT 7 (Semana 7) - WhatsApp Foundation**
+#### 1. **WhatsApp Business API Setup** - CRÍTICO
+- Configuración completa WhatsApp Business API
+- Autenticación y tokens de acceso
+- Webhook endpoint para recibir mensajes
+- Validación de números de teléfono
+- Rate limiting específico para WhatsApp
+
+#### 2. **Sistema QR Dinámico** - CRÍTICO
+- Generación QR único por negocio/fila
+- Deep linking QR → WhatsApp con mensaje pre-llenado
+- URLs dinámicas con parámetros de negocio
+- Tracking de conversión QR → WhatsApp
+- Cache de QR codes para performance
+
+#### 3. **Message Templates Engine** - CRÍTICO
+- Templates personalizables por negocio
+- Variables dinámicas (nombre, posición, tiempo)
+- Validación de templates WhatsApp Business
+- Fallback messages para errores
+- Multi-idioma básico (ES/EN)
+
+### 🚀 **SPRINT 8 (Semana 8) - Complete Integration**
+#### 4. **Bot Logic Completo** - CRÍTICO
+- Parser de comandos de texto inteligente
+- Flujo conversacional automático
+- Gestión de estados de conversación
+- Respuestas contextuales por negocio
+- Manejo de errores y casos edge
+
+#### 5. **Queue ↔ WhatsApp Sync** - CRÍTICO
+- Sincronización bidireccional tiempo real
+- Notificaciones automáticas de turno
+- Updates de posición en fila
+- Cancelaciones y re-asignaciones
+- WebSocket events para dashboard
+
+#### 6. **Analytics & Monitoring** - CRÍTICO
+- Métricas de conversión QR → WhatsApp
+- Tracking de engagement por mensaje
+- Monitoreo de delivery rates
+- Alertas de fallos de integración
+- Dashboard de performance WhatsApp
+
+## 📋 Responsabilidades Principales ACTUALIZADAS
+
+### 1. **WhatsApp Business API Integration** 🔥
+- Webhook handling robusto
+- Message templates dinámicos
+- Session management avanzado
+- Error handling y retry logic
+- Rate limiting y compliance
+
+### 2. **Sistema QR Dinámico** 🔥
+- Generación QR por negocio/fila
+- Deep linking optimizado
+- Tracking de conversiones
+- Cache y performance
+- URLs amigables y seguras
+
+### 3. **Bot Conversacional** 🔥
+- Parser de comandos inteligente
+- Flujos conversacionales
+- Respuestas contextuales
+- Multi-idioma básico
+- Fallback strategies
+
+### 4. **Integración Tiempo Real** 🔥
+- Sync Queue ↔ WhatsApp
 - Notificaciones automáticas
-- Manejo de estados de fila
+- WebSocket events
+- Estado de conversaciones
+- Analytics en tiempo real
 
-### 3. **Integración WhatsApp Business API**
-- Webhook handling
-- Mensajes automáticos
-- Gestión de sesiones
-- Manejo de errores
+## 🛠️ Stack Tecnológico ÉPICA 4
 
-### 4. **Base de Datos y Caching**
-- Diseño de esquemas
-- Optimización de queries
-- Redis para sesiones
-- Backup y recovery
-
-## 🛠️ Stack Tecnológico
-
-### Core Framework
+### Core Framework (Existente)
 - **Node.js 18+** - Runtime
 - **Express.js** - Web framework
 - **TypeScript** - Tipado estático
 - **Jest** - Testing
 
-### Base de Datos
-- **PostgreSQL** - Base principal
-- **SQLite** - Desarrollo local
-- **Redis** - Caching y sesiones
-- **Prisma** - ORM
+### WhatsApp Integration Stack 🔥 NUEVO
+- **WhatsApp Business API** - Integración oficial
+- **@whiskeysockets/baileys** - WhatsApp Web API (backup)
+- **whatsapp-web.js** - Alternativa robusta
+- **axios** - HTTP client para API calls
+- **crypto** - Webhook signature validation
 
-### Real-time & WebSockets
+### QR System Stack 🔥 NUEVO
+- **qrcode** - Generación QR codes
+- **sharp** - Optimización de imágenes QR
+- **uuid** - IDs únicos para QR tracking
+- **url-safe-base64** - Encoding seguro URLs
+- **helmet** - Security headers para deep links
+
+### Message Processing 🔥 NUEVO
+- **natural** - NLP básico para comandos
+- **node-cron** - Scheduled notifications
+- **bull** - Queue jobs para mensajes
+- **ioredis** - Redis client avanzado
+- **moment-timezone** - Manejo de zonas horarias
+
+### Base de Datos (Actualizada)
+- **PostgreSQL** - Base principal
+- **Redis** - Cache, sessions, message queue
+- **Prisma** - ORM con nuevos modelos WhatsApp
+
+### Real-time & WebSockets (Actualizada)
 - **Socket.io** - WebSockets
 - **Redis Adapter** - Escalabilidad
-- **Event Emitter** - Eventos internos
+- **Event Emitter** - Eventos WhatsApp
 
-### WhatsApp Integration
-- **WhatsApp Business API**
-- **Webhook handling**
-- **Message templates**
-- **Session management**
+### Monitoring & Analytics 🔥 NUEVO
+- **prometheus-client** - Métricas WhatsApp
+- **winston** - Logging estructurado
+- **sentry** - Error tracking
+- **newrelic** - Performance monitoring
 
-### Testing & Quality
+### Testing & Quality (Actualizada)
 - **Jest** - Unit testing
 - **Supertest** - Integration testing
+- **nock** - HTTP mocking para WhatsApp API
 - **ESLint** - Code linting
 - **Prettier** - Code formatting
 
@@ -152,74 +227,177 @@ interface Customer {
 }
 ```
 
-## 🔄 API Endpoints
+## 🔄 API Endpoints ÉPICA 4
 
-### Autenticación
+### 🔥 WhatsApp Business API - CRÍTICO
 ```typescript
-// POST /api/auth/register
-interface RegisterRequest {
-  email: string;
-  password: string;
-  businessName: string;
-  phoneNumber: string;
-  whatsappNumber: string;
-}
-
-// POST /api/auth/login
-interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-// POST /api/auth/refresh
-interface RefreshRequest {
-  refreshToken: string;
-}
-```
-
-### Gestión de Filas
-```typescript
-// GET /api/queues
-// Obtener filas del negocio
-
-// POST /api/queues
-interface CreateQueueRequest {
-  name: string;
-  maxSize: number;
-  estimatedWaitTime: number;
-}
-
-// PUT /api/queues/:id/status
-interface UpdateQueueStatusRequest {
-  status: 'active' | 'paused' | 'closed';
-}
-
-// POST /api/queues/:id/customers
-interface AddCustomerRequest {
-  name: string;
-  phoneNumber: string;
-}
-
-// PUT /api/queues/:id/customers/:customerId
-interface UpdateCustomerRequest {
-  status: 'called' | 'served' | 'left';
-}
-```
-
-### WhatsApp Integration
-```typescript
-// POST /api/whatsapp/webhook
+// POST /api/whatsapp/webhook - CRÍTICO
 // Webhook para recibir mensajes de WhatsApp
-
-// POST /api/whatsapp/send
-interface SendMessageRequest {
-  to: string;
-  message: string;
-  template?: string;
+interface WhatsAppWebhookPayload {
+  object: 'whatsapp_business_account';
+  entry: Array<{
+    id: string;
+    changes: Array<{
+      value: {
+        messaging_product: 'whatsapp';
+        metadata: { phone_number_id: string };
+        messages?: WhatsAppMessage[];
+        statuses?: WhatsAppStatus[];
+      };
+      field: 'messages';
+    }>;
+  }>;
 }
 
-// GET /api/whatsapp/status
-// Obtener estado de conexión WhatsApp
+// POST /api/whatsapp/send - CRÍTICO
+interface SendWhatsAppMessageRequest {
+  to: string;
+  type: 'text' | 'template';
+  text?: { body: string };
+  template?: {
+    name: string;
+    language: { code: string };
+    components?: Array<{
+      type: 'body' | 'header';
+      parameters: Array<{ type: 'text'; text: string }>;
+    }>;
+  };
+}
+
+// GET /api/whatsapp/status/:businessId - CRÍTICO
+// Obtener estado de conexión WhatsApp por negocio
+
+// POST /api/whatsapp/templates - CRÍTICO
+interface CreateTemplateRequest {
+  businessId: string;
+  name: string;
+  category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+  language: string;
+  components: TemplateComponent[];
+}
+
+// PUT /api/whatsapp/templates/:templateId - CRÍTICO
+// Actualizar template de mensaje
+```
+
+### 🔥 Sistema QR Dinámico - CRÍTICO
+```typescript
+// POST /api/qr/generate - CRÍTICO
+interface GenerateQRRequest {
+  businessId: string;
+  queueId?: string;
+  customMessage?: string;
+  expiresIn?: number; // minutos
+}
+
+interface GenerateQRResponse {
+  qrId: string;
+  qrCodeUrl: string;
+  deepLinkUrl: string;
+  whatsappUrl: string;
+  expiresAt: Date;
+}
+
+// GET /api/qr/:qrId/redirect - CRÍTICO
+// Redirección desde QR a WhatsApp con mensaje pre-llenado
+
+// GET /api/qr/:qrId/analytics - CRÍTICO
+interface QRAnalyticsResponse {
+  qrId: string;
+  scans: number;
+  conversions: number;
+  conversionRate: number;
+  lastScanned: Date;
+}
+
+// PUT /api/qr/:qrId/status - CRÍTICO
+interface UpdateQRStatusRequest {
+  status: 'active' | 'paused' | 'expired';
+}
+```
+
+### 🔥 Bot Conversacional - CRÍTICO
+```typescript
+// POST /api/bot/process-message - CRÍTICO
+interface ProcessMessageRequest {
+  from: string;
+  message: string;
+  businessId: string;
+  messageId: string;
+}
+
+interface ProcessMessageResponse {
+  reply: string;
+  action: 'join_queue' | 'check_status' | 'cancel' | 'help';
+  queuePosition?: number;
+  estimatedWait?: number;
+}
+
+// GET /api/bot/conversation/:phoneNumber - CRÍTICO
+// Obtener historial de conversación
+
+// POST /api/bot/commands/custom - CRÍTICO
+interface CustomCommandRequest {
+  businessId: string;
+  trigger: string;
+  response: string;
+  action?: string;
+}
+```
+
+### 🔥 Notificaciones Automáticas - CRÍTICO
+```typescript
+// POST /api/notifications/schedule - CRÍTICO
+interface ScheduleNotificationRequest {
+  customerId: string;
+  type: 'position_update' | 'turn_ready' | 'reminder';
+  scheduledFor: Date;
+  message?: string;
+}
+
+// GET /api/notifications/pending/:businessId - CRÍTICO
+// Obtener notificaciones pendientes
+
+// PUT /api/notifications/:notificationId/status - CRÍTICO
+interface UpdateNotificationStatusRequest {
+  status: 'sent' | 'failed' | 'cancelled';
+  deliveredAt?: Date;
+  errorMessage?: string;
+}
+```
+
+### Gestión de Filas (Actualizada)
+```typescript
+// Endpoints existentes + nuevos para WhatsApp
+
+// POST /api/queues/:id/join-via-whatsapp - NUEVO
+interface JoinQueueViaWhatsAppRequest {
+  phoneNumber: string;
+  name?: string;
+  qrId?: string;
+}
+
+// GET /api/queues/:id/whatsapp-config - NUEVO
+interface WhatsAppConfigResponse {
+  isEnabled: boolean;
+  welcomeMessage: string;
+  positionUpdateMessage: string;
+  readyMessage: string;
+  autoNotifications: boolean;
+}
+```
+
+### Analytics WhatsApp (Nuevo)
+```typescript
+// GET /api/analytics/whatsapp/:businessId - NUEVO
+interface WhatsAppAnalyticsResponse {
+  totalMessages: number;
+  conversationRate: number;
+  averageResponseTime: number;
+  popularCommands: Array<{ command: string; count: number }>;
+  qrConversions: number;
+  period: { from: Date; to: Date };
+}
 ```
 
 ## 🔐 Autenticación y Autorización
@@ -557,30 +735,112 @@ CREATE INDEX idx_customer_position ON Customer(position);
 - **WebSocket connections**: > 500
 - **Database queries**: < 50ms
 
-## 📊 Estado Actual de Implementación
+## 🎯 Métricas de Éxito ÉPICA 4
 
-### ✅ Completado
-- **Setup Node.js + Express + TypeScript** ✅
-- **Configuración de base de datos (PostgreSQL + Prisma)** ✅
-- **Implementación de autenticación (JWT)** ✅
-- **Rate limiting y middleware de seguridad** ✅
-- **Testing framework (Jest + Supertest)** ✅
-- **Logging y monitoreo básico** ✅
-- **Health checks** ✅
-- **API de gestión de filas (CRUD básico)** ✅
+### 🔥 Sprint 7 (Semana 7) - Success Criteria
+```yaml
+WhatsApp Integration:
+  - Webhook endpoint funcionando: 100%
+  - Message delivery rate: >95%
+  - Response time webhook: <500ms
+  - WhatsApp API rate limit compliance: 100%
 
-### 🔄 En Progreso
-- **WebSocket implementation** (40%)
-- **WhatsApp Business API integration** (30%)
-- **Analytics y métricas** (20%)
+QR System:
+  - QR generation time: <200ms
+  - Deep link success rate: >98%
+  - QR → WhatsApp conversion: >80%
+  - Cache hit rate QR: >90%
 
-### ⏳ Próximos Pasos
-1. **Completar WebSocket para tiempo real**
-2. **Finalizar integración WhatsApp Business API**
-3. **Implementar sistema de notificaciones**
-4. **Optimización de performance**
-5. **Documentación API con Swagger**
+Message Templates:
+  - Template validation: 100%
+  - Dynamic variable replacement: 100%
+  - Multi-language support: ES/EN
+  - Fallback message coverage: 100%
+```
+
+### 🚀 Sprint 8 (Semana 8) - Success Criteria
+```yaml
+Bot Conversational:
+  - Command recognition accuracy: >90%
+  - Response time: <1s
+  - Error handling coverage: 100%
+  - Conversation state persistence: 100%
+
+Queue Integration:
+  - Real-time sync accuracy: 100%
+  - Notification delivery: >95%
+  - WebSocket event latency: <100ms
+  - Data consistency: 100%
+
+Analytics & Monitoring:
+  - Conversion tracking accuracy: 100%
+  - Performance metrics collection: 100%
+  - Error rate monitoring: <1%
+  - Alert response time: <5min
+```
+
+## 📊 Estado Actual ÉPICA 4 (Semana 6)
+
+### ✅ Base Sólida Completada (Épicas 1-3)
+- **Backend API**: 38/38 tests pasando ✅
+- **WebSocket**: Tiempo real funcionando ✅
+- **Database**: PostgreSQL + Redis operacional ✅
+- **Authentication**: JWT + refresh tokens ✅
+- **Queue Management**: CRUD completo ✅
+
+### 🔥 ÉPICA 4 - READY TO START
+```yaml
+Semana 7 (WhatsApp Foundation):
+  - WhatsApp Business API Setup: 0% → 100%
+  - Sistema QR Dinámico: 0% → 100%
+  - Message Templates Engine: 0% → 100%
+  
+Semana 8 (Complete Integration):
+  - Bot Logic Completo: 0% → 100%
+  - Queue ↔ WhatsApp Sync: 0% → 100%
+  - Analytics & Monitoring: 0% → 100%
+```
+
+### 🎯 Objetivos Críticos MVP
+- **QR → WhatsApp conversion**: >80%
+- **Message delivery rate**: >95%
+- **Response time**: <1s
+- **System uptime**: >99%
+- **Error rate**: <1%
+
+### 🚨 Alertas de Riesgo
+- WhatsApp API rate limits
+- Webhook delivery failures
+- QR generation performance
+- Message template compliance
+- Real-time sync issues
+
+### 📈 Success Metrics Post-MVP
+```yaml
+Week 9-10 (Validation):
+  - 5 pilot businesses active
+  - >100 QR scans/day
+  - >80% customer satisfaction
+  - <5% error rate
+  
+Week 11-12 (Growth):
+  - 25 paying customers
+  - >1000 WhatsApp messages/day
+  - >90% uptime
+  - <3% churn rate
+```
 
 ---
 
-**🎉 Backend MVP Foundation completado exitosamente**
+## 🎖️ ESTADO DE ÉPICAS ACTUALIZADO
+
+- **Épica 1**: Infraestructura Base ✅ (100%)
+- **Épica 2**: Autenticación y Usuarios ✅ (100%)
+- **Épica 3**: Gestión Básica de Filas ✅ (95%)
+- **Épica 4**: WhatsApp + QR System 🔥 **CRÍTICO INMEDIATO** (0%)
+
+---
+
+**🚀 BACKEND AGENT LISTO PARA ÉPICA 4 - PRIORIDAD MÁXIMA**
+**OBJETIVO**: Completar flujo QR → WhatsApp → Fila Virtual en Semanas 7-8**
+**DIFERENCIADOR**: Integración WhatsApp nativa que nos posiciona vs Wavetec/Turnero.cl**

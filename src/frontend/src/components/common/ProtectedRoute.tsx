@@ -33,49 +33,51 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     )
   }
 
-  if (requireAuth && !isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />
-  }
+  // DESARROLLO: Desactivar autenticación temporalmente para trabajar en el dashboard
+  // if (requireAuth && !isAuthenticated) {
+  //   return <Navigate to="/login" state={{ from: location }} replace />
+  // }
 
-  if (!requireAuth && isAuthenticated) {
-    return <Navigate to="/dashboard" replace />
-  }
+  // if (!requireAuth && isAuthenticated) {
+  //   return <Navigate to="/dashboard" replace />
+  // }
 
+  // DESARROLLO: Desactivar verificaciones de permisos y roles temporalmente
   // Verificar permisos si están especificados
-  if (isAuthenticated && requiredPermissions.length > 0) {
-    if (!hasAnyPermission(requiredPermissions)) {
-      return fallback || (
-        <Result
-          status="403"
-          title="403"
-          subTitle="No tienes permisos para acceder a esta página."
-          extra={
-            <Button type="primary" onClick={() => window.history.back()}>
-              Volver
-            </Button>
-          }
-        />
-      )
-    }
-  }
+  // if (isAuthenticated && requiredPermissions.length > 0) {
+  //   if (!hasAnyPermission(requiredPermissions)) {
+  //     return fallback || (
+  //       <Result
+  //         status="403"
+  //         title="403"
+  //         subTitle="No tienes permisos para acceder a esta página."
+  //         extra={
+  //           <Button type="primary" onClick={() => window.history.back()}>
+  //             Volver
+  //           </Button>
+  //         }
+  //       />
+  //     )
+  //   }
+  // }
 
   // Verificar roles si están especificados
-  if (isAuthenticated && requiredRoles.length > 0) {
-    if (!hasAnyRole(requiredRoles)) {
-      return fallback || (
-        <Result
-          status="403"
-          title="403"
-          subTitle="Tu rol no tiene acceso a esta página."
-          extra={
-            <Button type="primary" onClick={() => window.history.back()}>
-              Volver
-            </Button>
-          }
-        />
-      )
-    }
-  }
+  // if (isAuthenticated && requiredRoles.length > 0) {
+  //   if (!hasAnyRole(requiredRoles)) {
+  //     return fallback || (
+  //       <Result
+  //         status="403"
+  //         title="403"
+  //         subTitle="Tu rol no tiene acceso a esta página."
+  //         extra={
+  //           <Button type="primary" onClick={() => window.history.back()}>
+  //             Volver
+  //           </Button>
+  //         }
+  //       />
+  //     )
+  //   }
+  // }
 
   return <>{children}</>
 }

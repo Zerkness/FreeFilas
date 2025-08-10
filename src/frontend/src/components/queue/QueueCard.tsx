@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Typography, Button, Space, Tag, Dropdown, Progress, Avatar, List } from 'antd';
+import { Card, Typography, Button, Space, Tag, Dropdown, Progress, Avatar, List, Tooltip, Badge } from 'antd';
 import { 
   PlayCircleOutlined, 
   PauseCircleOutlined, 
@@ -9,10 +9,13 @@ import {
   ClockCircleOutlined,
   TeamOutlined,
   SettingOutlined,
-  EyeOutlined
+  EyeOutlined,
+  WhatsAppOutlined,
+  NotificationOutlined,
+  ThunderboltOutlined
 } from '@ant-design/icons';
-import { Queue, QueueStatus, QueueCustomer } from '@/types/queue';
-import { queueApi } from '@/services/queueApi';
+import type { Queue, QueueStatus, Customer as QueueCustomer } from '../../../../shared/types/queue';
+import { queueApi } from '../../services/queueApi';
 import CustomerList from '../customer/CustomerList';
 
 const { Title, Text } = Typography;
@@ -117,53 +120,90 @@ const QueueCard: React.FC<QueueCardProps> = ({ queue, onRefresh }) => {
   return (
     <>
       <Card
-        className="queue-card hover:shadow-lg transition-shadow"
+        className="queue-card hover:shadow-lg transition-all duration-300 border-l-4"
+        style={{
+          borderLeftColor: queue.status === 'ACTIVE' ? '#52c41a' : 
+                          queue.status === 'PAUSED' ? '#fa8c16' : '#ff4d4f'
+        }}
         loading={loading}
         actions={[
-          <Button 
-            key="view" 
-            type="text" 
-            icon={<EyeOutlined />}
-            onClick={() => setShowCustomers(true)}
-          >
-            Ver Clientes
-          </Button>,
+          <Tooltip key="view" title="Ver todos los clientes">
+            <Button 
+              type="text" 
+              icon={<EyeOutlined />}
+              onClick={() => setShowCustomers(true)}
+              className="flex items-center"
+            >
+              Gestionar
+            </Button>
+          </Tooltip>,
           <Dropdown 
             key="menu" 
             menu={{ items: menuItems }} 
             trigger={['click']}
             placement="bottomRight"
           >
-            <Button type="text" icon={<MoreOutlined />} />
+            <Tooltip title="Más opciones">
+              <Button type="text" icon={<MoreOutlined />} />
+            </Tooltip>
           </Dropdown>
         ]}
       >
         <div className="queue-header mb-4">
           <div className="flex justify-between items-start">
             <div className="flex-1">
-              <Title level={4} className="!mb-1">
-                {queue.name}
-              </Title>
+              <div className="flex items-center mb-1">
+                <Title level={4} className="!mb-0 mr-2">
+                  {queue.name}
+                </Title>
+                <WhatsAppOutlined className="text-green-500" />
+              </div>
               {queue.description && (
                 <Text className="text-gray-500 text-sm">
                   {queue.description}
                 </Text>
               )}
             </div>
-            <Tag color={getStatusColor(queue.status)}>
-              {getStatusText(queue.status)}
-            </Tag>
+            <div className="flex flex-col items-end">
+              <Tag color={getStatusColor(queue.status)} className="mb-1">
+                {getStatusText(queue.status)}
+              </Tag>
+              {queue.status === 'ACTIVE' && (
+                <div className="flex items-center">
+                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-1"></div>
+                  <Text className="text-xs text-green-600">En vivo</Text>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         <div className="queue-metrics mb-4">
-          <Space direction="vertical" className="w-full">
-            <div className="flex justify-between items-center">
-              <Text className="text-gray-600">
-                <TeamOutlined className="mr-1" />
-                Capacidad
-              </Text>
-              <Text strong>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="bg-blue-50 p-3 rounded-lg">
+              <div className="flex items-center justify-between">
+                <TeamOutlined className="text-blue-500" />
+                <Text strong className="text-blue-700">
+                  {queue.currentSize || 0}
+                </Text>
+              </div>
+              <Text className="text-xs text-blue-600 mt-1">En fila</Text>
+            </div>
+            <div className="bg-orange-50 p-3 rounded-lg">
+              <div className="flex items-center justify-between">
+                <ClockCircleOutlined className="text-orange-500" />
+                <Text strong className="text-orange-700">
+                  {queue.estimatedServiceTime}m
+                </Text>
+              </div>
+              <Text className="text-xs text-orange-600 mt-1">Tiempo est.</Text>
+            </div>
+          </div>
+          
+          <div className="mb-2">
+            <div className="flex justify-between items-center mb-1">
+              <Text className="text-xs text-gray-600">Capacidad</Text>
+              <Text className="text-xs text-gray-600">
                 {queue.currentSize || 0} / {queue.maxSize}
               </Text>
             </div>
@@ -172,68 +212,85 @@ const QueueCard: React.FC<QueueCardProps> = ({ queue, onRefresh }) => {
               status={getCapacityStatus()}
               size="small"
               showInfo={false}
+              strokeColor={{
+                '0%': '#52c41a',
+                '70%': '#fa8c16',
+                '90%': '#ff4d4f'
+              }}
             />
-            
-            <div className="flex justify-between items-center">
-              <Text className="text-gray-600">
-                <ClockCircleOutlined className="mr-1" />
-                Tiempo promedio
-              </Text>
-              <Text strong>
-                {queue.estimatedServiceTime} min
-              </Text>
-            </div>
-          </Space>
+          </div>
         </div>
 
         {previewCustomers.length > 0 && (
           <div className="queue-preview">
-            <Text className="text-gray-600 text-sm mb-2 block">
-              Próximos clientes:
-            </Text>
-            <List
-              size="small"
-              dataSource={previewCustomers}
-              renderItem={(customer) => (
-                <List.Item className="!px-0 !py-1">
-                  <div className="flex items-center justify-between w-full">
-                    <div className="flex items-center">
+            <div className="flex items-center justify-between mb-2">
+              <Text className="text-gray-600 text-sm font-medium">
+                Próximos clientes
+              </Text>
+              <Badge 
+                count={queue.currentSize || 0} 
+                size="small" 
+                style={{ backgroundColor: '#52c41a' }}
+              />
+            </div>
+            <div className="space-y-2">
+              {previewCustomers.map((customer, index) => (
+                <div key={customer.id} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="relative">
                       <Avatar 
                         size="small" 
                         icon={<UserOutlined />} 
                         className="mr-2"
+                        style={{ backgroundColor: index === 0 ? '#52c41a' : '#d9d9d9' }}
                       />
-                      <div>
-                        <Text className="text-sm">{customer.name}</Text>
-                        <br />
-                        <Text className="text-xs text-gray-500">
-                          Posición {customer.position}
-                        </Text>
-                      </div>
+                      {index === 0 && (
+                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                      )}
                     </div>
+                    <div>
+                      <Text className="text-sm font-medium">{customer.name}</Text>
+                      <br />
+                      <Text className="text-xs text-gray-500">
+                        #{customer.position} {index === 0 ? '. Siguiente' : ''}
+                      </Text>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    {customer.status === 'CALLED' && (
+                      <NotificationOutlined className="text-blue-500 text-xs" />
+                    )}
                     <Tag 
                       size="small" 
-                      color={customer.status === 'CALLED' ? 'blue' : 'default'}
+                      color={customer.status === 'CALLED' ? 'blue' : index === 0 ? 'green' : 'default'}
                     >
-                      {customer.status === 'CALLED' ? 'Llamado' : 'Esperando'}
+                      {customer.status === 'CALLED' ? 'Llamado' : index === 0 ? 'Siguiente' : 'Esperando'}
                     </Tag>
                   </div>
-                </List.Item>
-              )}
-            />
+                </div>
+              ))}
+            </div>
             {(queue.currentSize || 0) > 3 && (
-              <Text className="text-xs text-gray-400">
-                +{(queue.currentSize || 0) - 3} clientes más
-              </Text>
+              <div className="text-center mt-2">
+                <Text className="text-xs text-gray-400">
+                  +{(queue.currentSize || 0) - 3} clientes más en la fila
+                </Text>
+              </div>
             )}
           </div>
         )}
 
         {(queue.currentSize || 0) === 0 && (
-          <div className="text-center py-4">
-            <Text className="text-gray-400">
-              No hay clientes en la fila
-            </Text>
+          <div className="text-center py-6 bg-gray-50 rounded-lg">
+            <UserOutlined className="text-2xl text-gray-300 mb-2" />
+            <div>
+              <Text className="text-gray-400 block">
+                Fila vacía
+              </Text>
+              <Text className="text-xs text-gray-400">
+                Los clientes aparecerán aquí cuando se unan
+              </Text>
+            </div>
           </div>
         )}
       </Card>

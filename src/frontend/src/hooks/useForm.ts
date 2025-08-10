@@ -1,8 +1,7 @@
-import React, { useState, useCallback } from 'react'
-import { useForm as useReactHookForm } from 'react-hook-form'
-import type { UseFormProps, FieldValues, Path } from 'react-hook-form'
-import { message } from 'antd'
-import { handleApiError } from '@/utils/api'
+import React, { useState, useCallback, useEffect } from 'react';
+import { useForm as useReactHookForm } from 'react-hook-form';
+import type { UseFormProps, FieldValues, Path } from 'react-hook-form';
+import { handleApiError } from '@/utils/api';
 
 /**
  * Hook personalizado para manejo de formularios con React Hook Form
@@ -16,6 +15,10 @@ interface UseFormOptions<T extends FieldValues> extends UseFormProps<T> {
   showSuccessMessage?: boolean
   successMessage?: string
   showErrorMessage?: boolean
+  messageApi?: {
+    success: (content: string) => void
+    error: (content: string) => void
+  }
 }
 
 export const useForm = <T extends FieldValues>(
@@ -28,13 +31,31 @@ export const useForm = <T extends FieldValues>(
     showSuccessMessage = true,
     successMessage = 'Operación exitosa',
     showErrorMessage = true,
+    messageApi,
     ...formOptions
   } = options
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [notificationState, setNotificationState] = useState<{
+    type: 'success' | 'error' | null
+    message: string
+  }>({ type: null, message: '' })
 
   const form = useReactHookForm<T>(formOptions)
+
+  // Effect para manejar notificaciones de forma asíncrona
+  useEffect(() => {
+    if (notificationState.type && messageApi) {
+      if (notificationState.type === 'success') {
+        messageApi.success(notificationState.message)
+      } else if (notificationState.type === 'error') {
+        messageApi.error(notificationState.message)
+      }
+      // Reset notification state
+      setNotificationState({ type: null, message: '' })
+    }
+  }, [notificationState, messageApi])
 
   const handleSubmit = useCallback(
     async (data: T) => {
@@ -47,7 +68,7 @@ export const useForm = <T extends FieldValues>(
         await onSubmit(data)
         
         if (showSuccessMessage) {
-          message.success(successMessage)
+          setNotificationState({ type: 'success', message: successMessage })
         }
         
         onSuccess?.(data)
@@ -56,7 +77,7 @@ export const useForm = <T extends FieldValues>(
         setSubmitError(errorMessage)
         
         if (showErrorMessage) {
-          message.error(errorMessage)
+          setNotificationState({ type: 'error', message: errorMessage })
         }
         
         onError?.(error)

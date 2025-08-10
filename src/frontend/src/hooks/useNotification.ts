@@ -1,8 +1,7 @@
-import { useCallback } from 'react'
-import { message, notification } from 'antd'
-import type { ArgsProps as MessageArgsProps } from 'antd/es/message'
-import type { ArgsProps as NotificationArgsProps } from 'antd/es/notification'
-import { NOTIFICATION_TYPES, TIME_CONFIG } from '@/utils/constants'
+import { useCallback } from 'react';
+import type { ArgsProps as MessageArgsProps } from 'antd/es/message';
+import type { ArgsProps as NotificationArgsProps } from 'antd/es/notification';
+import { NOTIFICATION_TYPES, TIME_CONFIG } from '@/utils/constants';
 
 /**
  * Hook para manejo centralizado de notificaciones y mensajes
@@ -19,28 +18,52 @@ interface MessageOptions {
   key?: string | number
 }
 
-export const useNotification = () => {
+interface UseNotificationProps {
+  messageApi?: {
+    success: (content: string, duration?: number, onClose?: () => void, key?: string | number) => void
+    error: (content: string, duration?: number, onClose?: () => void, key?: string | number) => void
+    warning: (content: string, duration?: number, onClose?: () => void, key?: string | number) => void
+    info: (content: string, duration?: number, onClose?: () => void, key?: string | number) => void
+    loading: (content: string, duration?: number) => void
+    destroy: () => void
+    config: (options: any) => void
+  }
+  notificationApi?: {
+    success: (config: NotificationArgsProps) => void
+    error: (config: NotificationArgsProps) => void
+    warning: (config: NotificationArgsProps) => void
+    info: (config: NotificationArgsProps) => void
+    open: (config: NotificationArgsProps) => void
+    destroy: () => void
+    config: (options: any) => void
+  }
+}
+
+export const useNotification = ({ messageApi, notificationApi }: UseNotificationProps = {}) => {
+  
   // Mensajes simples (toast)
   const showMessage = useCallback((
     type: keyof typeof NOTIFICATION_TYPES,
     content: string,
     options: MessageOptions = {}
   ) => {
+    if (!messageApi) return
+    
     const { duration = TIME_CONFIG.NOTIFICATION_DURATION / 1000, ...restOptions } = options
     
     switch (type) {
       case 'success':
-        return message.success(content, duration, undefined, restOptions.key)
+        return messageApi.success(content, duration, undefined, restOptions.key)
       case 'error':
-        return message.error(content, duration, undefined, restOptions.key)
+        return messageApi.error(content, duration, undefined, restOptions.key)
       case 'warning':
-        return message.warning(content, duration, undefined, restOptions.key)
+        return messageApi.warning(content, duration, undefined, restOptions.key)
       case 'info':
-        return message.info(content, duration, undefined, restOptions.key)
+        return messageApi.info(content, duration, undefined, restOptions.key)
       default:
-        return message.info(content, duration, undefined, restOptions.key)
+        return messageApi.info(content, duration, undefined, restOptions.key)
     }
-  }, [])
+  }, [messageApi])
 
   // Notificaciones con más detalles
   const showNotification = useCallback((
@@ -49,6 +72,8 @@ export const useNotification = () => {
     description?: string,
     options: NotificationOptions = {}
   ) => {
+    if (!notificationApi) return
+    
     const {
       duration = TIME_CONFIG.NOTIFICATION_DURATION / 1000,
       placement = 'topRight',
@@ -65,17 +90,17 @@ export const useNotification = () => {
 
     switch (type) {
       case 'success':
-        return notification.success(config)
+        return notificationApi.success(config)
       case 'error':
-        return notification.error(config)
+        return notificationApi.error(config)
       case 'warning':
-        return notification.warning(config)
+        return notificationApi.warning(config)
       case 'info':
-        return notification.info(config)
+        return notificationApi.info(config)
       default:
-        return notification.open(config)
+        return notificationApi.open(config)
     }
-  }, [])
+  }, [notificationApi])
 
   // Métodos específicos para mensajes
   const success = useCallback((content: string, options?: MessageOptions) => {
@@ -129,18 +154,21 @@ export const useNotification = () => {
 
   // Mensaje de carga
   const loading = useCallback((content: string, duration?: number) => {
-    return message.loading(content, duration || 0)
-  }, [])
+    if (!messageApi) return
+    return messageApi.loading(content, duration || 0)
+  }, [messageApi])
 
   // Limpiar todos los mensajes
   const clearMessages = useCallback(() => {
-    message.destroy()
-  }, [])
+    if (!messageApi) return
+    messageApi.destroy()
+  }, [messageApi])
 
   // Limpiar todas las notificaciones
   const clearNotifications = useCallback(() => {
-    notification.destroy()
-  }, [])
+    if (!notificationApi) return
+    notificationApi.destroy()
+  }, [notificationApi])
 
   // Limpiar todo
   const clearAll = useCallback(() => {
@@ -150,12 +178,14 @@ export const useNotification = () => {
 
   // Configurar configuración global
   const configureMessages = useCallback((config: Partial<MessageArgsProps>) => {
-    message.config(config)
-  }, [])
+    if (!messageApi) return
+    messageApi.config(config)
+  }, [messageApi])
 
   const configureNotifications = useCallback((config: Partial<NotificationArgsProps>) => {
-    notification.config(config)
-  }, [])
+    if (!notificationApi) return
+    notificationApi.config(config)
+  }, [notificationApi])
 
   return {
     // Mensajes simples
@@ -185,8 +215,8 @@ export const useNotification = () => {
 /**
  * Hook para notificaciones de API con manejo automático de errores
  */
-export const useApiNotification = () => {
-  const { success, error, loading, clearMessages } = useNotification()
+export const useApiNotification = ({ messageApi, notificationApi }: UseNotificationProps = {}) => {
+  const { success, error, loading, clearMessages } = useNotification({ messageApi, notificationApi })
 
   const notifyApiSuccess = useCallback((message: string = 'Operación exitosa') => {
     success(message)
@@ -263,8 +293,8 @@ export const useApiNotification = () => {
 /**
  * Hook para notificaciones de formularios
  */
-export const useFormNotification = () => {
-  const { success, error, warning } = useNotification()
+export const useFormNotification = ({ messageApi, notificationApi }: UseNotificationProps = {}) => {
+  const { success, error, warning } = useNotification({ messageApi, notificationApi })
 
   const notifyFormSuccess = useCallback((action: string = 'guardado') => {
     success(`Formulario ${action} correctamente`)

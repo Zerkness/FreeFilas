@@ -1,430 +1,411 @@
 # 🗺️ Roadmap de Desarrollo - FreeFilas
 
-## 🎯 Visión del Producto
+## 🎯 Visión del Producto (Startup Lean)
 
-**Misión**: Democratizar la gestión de filas para pequeños y medianos negocios en Chile a través de WhatsApp, eliminando las esperas físicas y mejorando la experiencia del cliente.
+**Misión**: Democratizar la gestión de filas para pequeños negocios en LATAM a través de WhatsApp, eliminando esperas físicas con la solución más simple y económica del mercado.
 
-**Visión 2025**: Ser la plataforma líder de gestión de filas virtuales en Latinoamérica, procesando más de 1 millón de turnos mensuales.
+**Visión 2025**: Ser la plataforma #1 de filas virtuales con WhatsApp en Latinoamérica, procesando 1M+ turnos mensuales con 10,000+ negocios activos.
 
-## 📊 Métricas de Éxito Clave
+**Positioning**: *"La forma más simple y económica de gestionar filas con WhatsApp - diseñada para pequeños negocios latinoamericanos"*
 
-### Métricas Técnicas
-- **Uptime**: >99.5%
-- **Response Time**: <200ms (API), <2s (Dashboard)
-- **Error Rate**: <1%
-- **Setup Time**: <10 minutos
+## 🚀 Contexto de Desarrollo
 
-### Métricas de Negocio
-- **MRR Growth**: 20% mensual
-- **Customer Acquisition**: 50 nuevos negocios/mes
-- **Churn Rate**: <5% mensual
-- **NPS**: >50
+### 👤 Realidad de Startup
+- **Team**: 1 persona (full-stack)
+- **Recursos**: Limitados, decisiones lean
+- **Enfoque**: MVP perfecto antes que features avanzadas
+- **Competencia**: Wavetec ($500+/mes), Turnero.cl (app-only)
+- **Ventaja**: Velocidad, simplicidad, LATAM-native
 
-## 🚀 Fases de Desarrollo
+### ✅ Estado Actual (Épicas 1-3 Completadas)
+- **Backend API**: CRUD completo + WebSocket tiempo real
+- **Frontend Dashboard**: Gestión de filas operacional
+- **Authentication**: Sistema login/registro funcional
+- **Database**: PostgreSQL + Prisma configurado
+- **Testing**: 38/38 tests pasando
+- **DevOps**: Docker development environment
 
-## Fase 1: MVP Foundation (Semanas 1-8)
+**Servidores Operacionales**:
+- ✅ Backend: http://localhost:3000
+- ✅ Frontend: http://localhost:5173
+- ✅ WebSocket: Tiempo real funcionando
 
-### 🎯 Objetivo
-Crear un producto mínimo viable funcional que permita a restaurantes gestionar filas básicas a través de WhatsApp.
+## 📊 Métricas de Éxito (Enfoque Lean)
 
-### 📋 Épicas y Features
-
-#### Épica 1: Infraestructura Base (Semanas 1-2) ✅ **COMPLETADA**
-**Responsable**: DevOps Agent + Backend Agent
-
-**Sprint 1 (Semana 1)** ✅
-- [x] Setup del repositorio y estructura de proyecto
-- [x] Configuración de Docker Compose para desarrollo
-- [x] Setup de base de datos PostgreSQL con Prisma
-- [x] Configuración de Redis para caching
-- [x] Setup básico de scripts de automatización
-
-**Sprint 2 (Semana 2)** ✅
-- [x] Implementación de modelos de datos (User, Queue, Customer)
-- [x] Setup de testing framework (Jest + Supertest)
-- [x] Configuración de ESLint, Prettier, Husky
-- [x] Documentación de setup para desarrolladores
-- [x] Health checks y monitoring básico
-
-**Criterios de Aceptación**: ✅ **TODOS COMPLETADOS**
-- ✅ Ambiente de desarrollo funcional
-- ✅ Base de datos con migraciones
-- ✅ Tests unitarios ejecutándose
-- ✅ Scripts de automatización creados
-
-#### Épica 2: Autenticación y Gestión de Usuarios (Semanas 3-4) ✅ **COMPLETADA (85%)**
-**Responsable**: Backend Agent + Frontend Agent
-
-**Sprint 3 (Semana 3)** ✅ **Completado**
-- [x] API de autenticación (registro, login, refresh)
-- [x] Middleware de autenticación JWT
-- [x] Validación de datos con Zod
-- [x] Rate limiting básico
-- [x] Tests de autenticación (38/38 tests pasando)
-
-**Sprint 4 (Semana 4)** ✅ **Completado**
-- [x] Frontend React con Vite setup
-- [x] Componentes de login/registro
-- [x] Gestión de estado con Zustand
-- [x] Integración con API de auth
-- [x] Rutas protegidas
-
-**Criterios de Aceptación**: ✅ **Completados**
-- ✅ Usuarios pueden registrarse y autenticarse
-- ✅ JWT tokens funcionando correctamente
-- ✅ Frontend conectado con backend
-- ✅ Validación de formularios
-
-#### Épica 3: Gestión Básica de Filas (Semanas 5-6) 🔄 **EN PROGRESO (40%)**
-**Responsable**: Full-Stack Integrator + Backend Agent
-
-**Sprint 5 (Semana 5)** 🔄 **En Desarrollo**
-- [x] API CRUD para filas (crear, leer, actualizar, eliminar)
-- [x] API para gestión de clientes en fila
-- [x] Lógica de posiciones y tiempos estimados
-- [ ] WebSocket setup para tiempo real
-- [ ] Tests de integración para APIs
-
-**Sprint 6 (Semana 6)**
-- [ ] Dashboard de gestión de filas
-- [ ] Componentes de lista de clientes
-- [ ] Funcionalidad de llamar/atender clientes
-- [ ] Actualizaciones en tiempo real via WebSocket
-- [ ] Responsive design básico
-
-**Criterios de Aceptación**:
-- ✅ Negocios pueden crear y gestionar filas
-- ✅ Clientes pueden ser agregados manualmente
-- ✅ Estados de clientes se actualizan en tiempo real
-- ✅ Cálculo correcto de posiciones y tiempos
-
-#### Épica 4: Integración WhatsApp Básica (Semanas 7-8)
-**Responsable**: Backend Agent + Integrator Agent
-
-**Sprint 7 (Semana 7)**
-- [ ] Setup de WhatsApp Business API
-- [ ] Webhook para recibir mensajes
-- [ ] Parser básico de comandos de texto
-- [ ] Envío de mensajes de confirmación
-- [ ] Logging y error handling
-
-**Sprint 8 (Semana 8)**
-- [ ] Flujo completo: solicitar turno via WhatsApp
-- [ ] Notificaciones automáticas de turno
-- [ ] Comandos básicos (turno, cancelar, estado)
-- [ ] Tests de integración WhatsApp
-- [ ] Documentación de uso
-
-**Criterios de Aceptación**:
-- ✅ Clientes pueden solicitar turnos via WhatsApp
-- ✅ Reciben confirmación con posición y tiempo
-- ✅ Notificaciones automáticas funcionando
-- ✅ Comandos básicos implementados
-
-### 📊 Métricas MVP (Semana 8)
-- **Funcionalidad**: 100% features básicas implementadas
-- **Testing**: >80% coverage
-- **Performance**: <500ms response time
-- **Uptime**: >99% en staging
-- **Usuarios Piloto**: 3 restaurantes
-
----
-
-## Fase 2: Growth & Optimization (Semanas 9-16)
-
-### 🎯 Objetivo
-Optimizar el producto basado en feedback del piloto, agregar features de crecimiento y preparar para escalamiento.
-
-### 📋 Épicas y Features
-
-#### Épica 5: Optimización y Feedback (Semanas 9-10)
-**Responsable**: Product Agent + UX Agent
-
-**Sprint 9 (Semana 9)**
-- [ ] Análisis de métricas del piloto
-- [ ] Entrevistas con usuarios piloto
-- [ ] Identificación de pain points
-- [ ] Priorización de mejoras
-- [ ] A/B testing framework setup
-
-**Sprint 10 (Semana 10)**
-- [ ] Optimización de UX basada en feedback
-- [ ] Mejoras de performance identificadas
-- [ ] Bug fixes críticos
-- [ ] Documentación de usuario mejorada
-- [ ] Onboarding optimizado
-
-#### Épica 6: Features Avanzadas de Fila (Semanas 11-12)
-**Responsable**: Backend Agent + Frontend Agent
-
-**Sprint 11 (Semana 11)**
-- [ ] Múltiples filas por negocio
-- [ ] Configuración avanzada de filas
-- [ ] Estimación inteligente de tiempos
-- [ ] Notificaciones personalizables
-- [ ] Analytics básico
-
-**Sprint 12 (Semana 12)**
-- [ ] Dashboard de analytics
-- [ ] Reportes de uso
-- [ ] Configuración de horarios de atención
-- [ ] Pausar/reanudar filas automáticamente
-- [ ] Exportación de datos
-
-#### Épica 7: WhatsApp Avanzado (Semanas 13-14)
-**Responsable**: Backend Agent + Integrator Agent
-
-**Sprint 13 (Semana 13)**
-- [ ] Templates de mensajes personalizados
-- [ ] Botones interactivos en WhatsApp
-- [ ] Soporte para múltiples idiomas
-- [ ] Integración con WhatsApp Business Profile
-- [ ] Métricas de mensajería
-
-**Sprint 14 (Semana 14)**
-- [ ] Chatbot inteligente básico
-- [ ] Respuestas automáticas fuera de horario
-- [ ] Integración con catálogo de WhatsApp
-- [ ] Soporte para imágenes y documentos
-- [ ] Rate limiting inteligente
-
-#### Épica 8: Monetización y Planes (Semanas 15-16)
-**Responsable**: Product Agent + Backend Agent
-
-**Sprint 15 (Semana 15)**
-- [ ] Sistema de planes y límites
-- [ ] Integración con pasarela de pagos
-- [ ] Billing automático
-- [ ] Dashboard de facturación
-- [ ] Métricas de revenue
-
-**Sprint 16 (Semana 16)**
-- [ ] Onboarding de planes pagos
-- [ ] Upgrade/downgrade de planes
-- [ ] Notificaciones de billing
-- [ ] Soporte para múltiples métodos de pago
-- [ ] Analytics de conversión
-
-### 📊 Métricas Growth (Semana 16)
-- **Usuarios Activos**: 25 negocios
-- **Retention**: >80% mensual
-- **Conversion to Paid**: >15%
-- **Customer Satisfaction**: >4.0/5
-- **Performance**: <200ms response time
-
----
-
-## Fase 3: Scale & Enterprise (Semanas 17-24)
-
-### 🎯 Objetivo
-Escalar la plataforma para soportar cientos de negocios, agregar features enterprise y expandir mercado.
-
-### 📋 Épicas y Features
-
-#### Épica 9: Escalabilidad Técnica (Semanas 17-18)
-**Responsable**: DevOps Agent + Backend Agent
-
-**Sprint 17 (Semana 17)**
-- [ ] Migración a arquitectura de microservicios
-- [ ] Load balancing y auto-scaling
-- [ ] Database sharding y read replicas
-- [ ] CDN para assets estáticos
-- [ ] Monitoring avanzado
-
-**Sprint 18 (Semana 18)**
-- [ ] Caching distribuido con Redis Cluster
-- [ ] Queue processing con Bull/Agenda
-- [ ] Backup y disaster recovery
-- [ ] Security hardening
-- [ ] Performance optimization
-
-#### Épica 10: Features Enterprise (Semanas 19-20)
-**Responsable**: Product Agent + Full-Stack Integrator
-
-**Sprint 19 (Semana 19)**
-- [ ] Multi-location support
-- [ ] Team management y roles
-- [ ] API pública para integraciones
-- [ ] Webhooks para eventos
-- [ ] White-label options
-
-**Sprint 20 (Semana 20)**
-- [ ] Advanced analytics y BI
-- [ ] Custom branding
-- [ ] SLA guarantees
-- [ ] Priority support
-- [ ] Enterprise onboarding
-
-#### Épica 11: Expansión de Mercado (Semanas 21-22)
-**Responsable**: Product Agent + UX Agent
-
-**Sprint 21 (Semana 21)**
-- [ ] Soporte para otros países
-- [ ] Múltiples monedas
-- [ ] Localización completa
-- [ ] Integración con sistemas locales
-- [ ] Compliance regional
-
-**Sprint 22 (Semana 22)**
-- [ ] Marketplace de integraciones
-- [ ] SDK para desarrolladores
-- [ ] Partner program
-- [ ] Referral system
-- [ ] Community features
-
-#### Épica 12: AI y Automatización (Semanas 23-24)
-**Responsable**: Backend Agent + Product Agent
-
-**Sprint 23 (Semana 23)**
-- [ ] Predicción inteligente de tiempos
-- [ ] Optimización automática de filas
-- [ ] Chatbot con NLP
-- [ ] Análisis de sentimientos
-- [ ] Recomendaciones personalizadas
-
-**Sprint 24 (Semana 24)**
-- [ ] Machine learning para demand forecasting
-- [ ] Automatización de marketing
-- [ ] Insights predictivos
-- [ ] Optimización de recursos
-- [ ] AI-powered customer support
-
-### 📊 Métricas Scale (Semana 24)
-- **Usuarios Activos**: 200+ negocios
-- **Transacciones**: 10K+ turnos/día
-- **Revenue**: $50K+ MRR
-- **Market Share**: 5% en Chile
-- **Team Size**: 15+ personas
-
----
-
-## Fase 4: Market Leadership (Semanas 25-32)
-
-### 🎯 Objetivo
-Consolidar liderazgo en Chile y expandir a otros países de Latinoamérica.
-
-### 📋 Épicas y Features
-
-#### Épica 13: Expansión Regional (Semanas 25-26)
-- [ ] Lanzamiento en Colombia
-- [ ] Lanzamiento en Perú
-- [ ] Partnerships estratégicos
-- [ ] Marketing regional
-- [ ] Soporte local
-
-#### Épica 14: Platform Evolution (Semanas 27-28)
-- [ ] Ecosystem de apps
-- [ ] Advanced integrations
-- [ ] Industry-specific solutions
-- [ ] Enterprise sales team
-- [ ] Customer success program
-
-#### Épica 15: Innovation Lab (Semanas 29-30)
-- [ ] IoT integrations
-- [ ] Voice assistants
-- [ ] AR/VR experiences
-- [ ] Blockchain loyalty
-- [ ] Next-gen features
-
-#### Épica 16: Market Consolidation (Semanas 31-32)
-- [ ] Acquisition strategy
-- [ ] Competitive moats
-- [ ] Brand strengthening
-- [ ] Thought leadership
-- [ ] IPO preparation
-
-### 📊 Métricas Leadership (Semana 32)
-- **Usuarios Activos**: 1000+ negocios
-- **Countries**: 3+ países
-- **Revenue**: $500K+ MRR
-- **Market Share**: 25% en región
-- **Valuation**: $50M+
-
----
-
-## 🎯 Hitos Críticos
-
-### Hito 1: MVP Launch (Semana 8)
-- ✅ Producto funcional con features básicas
-- ✅ 3 restaurantes piloto activos
-- ✅ WhatsApp integration funcionando
-- ✅ Dashboard web operativo
-
-### Hito 2: Product-Market Fit (Semana 16)
-- ✅ 25 negocios pagando
-- ✅ >80% retention rate
-- ✅ >4.0 customer satisfaction
-- ✅ Positive unit economics
-
-### Hito 3: Scale Readiness (Semana 24)
-- ✅ 200+ negocios activos
-- ✅ $50K+ MRR
-- ✅ Scalable architecture
-- ✅ Team de 15+ personas
-
-### Hito 4: Market Leadership (Semana 32)
-- ✅ 1000+ negocios
-- ✅ Presencia en 3+ países
-- ✅ $500K+ MRR
-- ✅ Liderazgo de mercado
-
----
-
-## 🚨 Riesgos y Mitigaciones
-
-### Riesgos Técnicos
-**Riesgo**: WhatsApp API changes
-**Mitigación**: Multiple communication channels, close API monitoring
-
-**Riesgo**: Scalability issues
-**Mitigación**: Early architecture planning, load testing, gradual scaling
-
-### Riesgos de Mercado
-**Riesgo**: Competitor with more resources
-**Mitigación**: Focus on niche, superior UX, customer loyalty
-
-**Riesgo**: Economic downturn
-**Mitigación**: Flexible pricing, essential service positioning
-
-### Riesgos de Producto
-**Riesgo**: Low adoption
-**Mitigación**: Extensive user research, rapid iteration, pilot programs
-
-**Riesgo**: Technical debt
-**Mitigación**: Code reviews, refactoring sprints, technical excellence
-
----
-
-## 📊 Success Metrics Dashboard
-
-### Weekly Tracking
+### 🎯 MVP Metrics (Semanas 7-8)
 ```yaml
-Product Metrics:
-  - Active Businesses: Target vs Actual
-  - Daily Queues Created: Trend
-  - Customers Served: Growth rate
-  - Average Session Duration: Engagement
+Product-Market Fit Signals:
+  - QR → WhatsApp conversion: >80%
+  - Setup time: <5 minutos
+  - Customer satisfaction: >4.5/5
+  - Pilot businesses: 5 activos
 
-Technical Metrics:
-  - API Response Time: <200ms
-  - Error Rate: <1%
-  - Uptime: >99.5%
-  - Test Coverage: >80%
-
-Business Metrics:
-  - MRR Growth: 20% monthly
-  - CAC: Decreasing trend
-  - LTV/CAC Ratio: >3:1
-  - Churn Rate: <5%
+Technical Excellence:
+  - API response time: <200ms
+  - WhatsApp delivery rate: >95%
+  - System uptime: >99%
+  - Error rate: <1%
+  
+External API & Infra Requirements:
+  - WhatsApp API limits: 1000 mensajes/día (tier gratuito)
+  - Webhook reliability: 99.9% uptime (objetivo)
+  - Real-time sync: WebSocket + Redis (multi instancia)
+  - Security: HTTPS obligatorio para webhooks
 ```
 
-### Monthly Reviews
-- Product roadmap adjustment
-- Resource allocation review
-- Risk assessment update
-- Stakeholder communication
-- Team performance evaluation
+Fuentes técnicas ampliadas:
+- <mcfile name="DEVOPS_AGENT.md" path="c:\\Users\\chido\\Downloads\\FreeFilas\\docs\\agents\\DEVOPS_AGENT.md"></mcfile>
+- <mcfile name="QA_AGENT.md" path="c:\\Users\\chido\\Downloads\\FreeFilas\\docs\\agents\\QA_AGENT.md"></mcfile>
+- <mcfile name="ARCHITECTURE.md" path="c:\\Users\\chido\\Downloads\\FreeFilas\\docs\\ARCHITECTURE.md"></mcfile>
+
+### 💰 Business Metrics (Startup Viability)
+```yaml
+Week 9-12 (Growth Validation):
+  - Paying customers: 25 negocios
+  - MRR: $1,250 ($50/mes cada uno)
+  - Monthly churn: <5%
+  - NPS score: >50
+
+Week 13-24 (Scale Readiness):
+  - Active businesses: 100+
+  - MRR: $5,000+
+  - Organic growth: >20% mensual
+  - Customer acquisition cost: <$100
+```
+
+## 🔥 Épica 4: WhatsApp + QR System (Semanas 7-8) - CRÍTICO
+
+### 🎯 Objetivo MVP
+Implementar el flujo completo **QR → WhatsApp → Fila Virtual** que diferencia FreeFilas de toda la competencia.
+
+### 📱 User Journey Objetivo
+1. **Cliente escanea QR** en restaurante/negocio
+2. **Redirección automática** a WhatsApp con mensaje pre-llenado
+3. **Bot responde** con número de fila y tiempo estimado
+4. **Notificaciones automáticas** cuando se acerca su turno
+5. **Dashboard del negocio** muestra fila en tiempo real
+
+### 🛠️ Sprint 7 (Semana 7) - Foundation
+**Responsable**: Backend Agent + Integration Focus
+
+#### Features Críticas:
+- [ ] **QR Generator dinámico** por negocio con deep linking
+- [ ] **WhatsApp Business API** setup y configuración
+- [ ] **Message Templates** personalizables por negocio
+- [ ] **Deep Linking** QR → WhatsApp optimizado
+- [ ] **Webhook básico** para recibir mensajes WhatsApp
+
+#### Requisitos de Infraestructura (WhatsApp Business API)
+- HTTPS obligatorio (SSL/TLS con Let's Encrypt o equivalente)
+- Verificación de firma de webhooks (App Secret)
+- Rate limiting y throttling en endpoints críticos
+- Redis para sincronización en tiempo real (multi instancia)
+- Monitoreo de uptime, latencia y rate limits (alertas)
+
+#### Criterios de Aceptación:
+- ✅ QR único por negocio/fila generado dinámicamente
+- ✅ Escaneo QR abre WhatsApp con mensaje pre-llenado
+- ✅ Templates configurables desde dashboard
+- ✅ Webhook recibe y procesa mensajes WhatsApp de forma segura (HTTPS + firma)
+
+### 🚀 Sprint 8 (Semana 8) - Complete Flow
+**Responsable**: Full-Stack Integration
+
+#### Features Críticas:
+- [ ] **Bot Logic** completo con respuestas automáticas
+- [ ] **Queue Integration** WhatsApp ↔ Dashboard sync
+- [ ] **Notification System** alertas automáticas de turno
+- [ ] **Analytics básicos** conversión QR y engagement
+- [ ] **Pilot Testing** con 5 negocios reales
+
+#### Criterios de Aceptación:
+- ✅ Flujo completo QR→WhatsApp→Fila funcionando
+- ✅ Notificaciones automáticas precisas
+- ✅ Dashboard muestra actividad WhatsApp en tiempo real
+- ✅ Analytics básicos de conversión implementados
+- ✅ 5 negocios piloto operando exitosamente
+
+### 🎖️ Diferenciadores vs Competencia
+
+#### vs Wavetec (Líder mundial - $500+/mes)
+- **Costo**: $50/mes vs $500+/mes (90% más barato)
+- **Setup**: 5 minutos vs 2-4 semanas
+- **Canal**: WhatsApp-native vs hardware propietario
+- **Target**: SMBs vs Enterprise
+
+#### vs Turnero.cl (Competencia local)
+- **Fricción**: QR directo vs descarga app
+- **Adopción**: WhatsApp (95% penetración) vs app nueva
+- **Costo**: Transparente vs pricing oculto
+
+### 🚨 Alertas de Scope Creep
+**NO implementar en MVP**:
+- ❌ Sistema de citas/calendario (Épica 5 futura)
+- ❌ Integraciones POS complejas
+- ❌ Features enterprise avanzadas
+- ❌ Multi-location support
+- ❌ White-label customization
 
 ---
 
-**Este roadmap está diseñado para ser ágil y adaptable, permitiendo ajustes basados en feedback del mercado y métricas de producto, mientras mantiene un enfoque claro en la creación de valor para los usuarios.**
+## 🎯 Plan de Acción Crítico (Semanas 7-8)
+
+### 🔥 Semana 7 (Inmediato)
+1. QR System Implementation
+   - Implementar generador QR dinámico con deep linking
+   - Configurar WhatsApp Business API completa
+   - Crear templates de mensajes personalizables
+2. Webhook Infrastructure
+   - Setup SSL certificates (Let's Encrypt)
+   - Implementar verificación de firmas
+   - Configurar rate limiting
+3. Testing Critical Path
+   - Tests E2E para flujo QR → WhatsApp
+   - Integration tests WhatsApp API
+   - Load testing webhooks
+
+### 🚀 Semana 8 (Integración)
+1. Bot Logic Complete
+   - Respuestas automáticas inteligentes
+   - Comandos: estado, salir, ayuda
+   - Notificaciones proactivas
+2. Frontend WhatsApp
+   - Componente QR display
+   - Analytics conversión
+   - Template management UI
+3. Production Deployment
+   - CI/CD pipeline funcional
+   - Monitoring básico
+   - 5 negocios piloto
+
+## 💡 Recomendaciones Estratégicas
+
+### 🎯 Enfoque Láser
+- Prioridad #1: Completar integración WhatsApp antes que cualquier feature
+- MVP perfecto: Flujo QR → WhatsApp → Fila funcionando al 100%
+- No scope creep: Rechazar features que no sean core MVP
+
+### 🔧 Mejoras Técnicas
+- Implementar rate limiting: Evitar abuse WhatsApp API
+- Cache strategy: Redis para QR codes y sesiones
+- Error handling: Retry logic para APIs externas
+- Monitoring: Alertas proactivas para fallos críticos
+
+### 💰 Viabilidad Económica
+- Costos estimados: $200-500/mes en producción
+- Break-even: 10 clientes pagando $50/mes
+- Escalabilidad: Arquitectura soporta 1000+ negocios
+- ROI claro: 90% ahorro vs competencia
+
+Factores de éxito:
+- ✅ Completar integración WhatsApp al 100%
+- ✅ Implementar testing robusto
+- ✅ Desplegar infraestructura de producción
+- ✅ Validar con 5 negocios piloto
+
+## 📈 Post-MVP: Growth & Validation (Semanas 9-12)
+
+### 🎯 Objetivo
+Validar product-market fit, optimizar conversión y preparar escalabilidad.
+
+### 🔍 Semana 9-10: User Feedback & Iteration
+**Enfoque**: Perfeccionar MVP basado en feedback real
+
+#### Prioridades:
+- [ ] **User Research** con 5 negocios piloto
+- [ ] **Conversion Optimization** QR → WhatsApp
+- [ ] **UX Improvements** dashboard y templates
+- [ ] **Performance Optimization** tiempos de respuesta
+- [ ] **Bug Fixes** críticos identificados
+
+### 💰 Semana 11-12: Monetization & Growth
+**Enfoque**: Validar pricing y conseguir primeros customers pagando
+
+#### Prioridades:
+- [ ] **Pricing Validation** confirmar $50/mes sweet spot
+- [ ] **Payment Integration** Stripe/local payment methods
+- [ ] **Onboarding Optimization** reducir fricción setup
+- [ ] **Marketing Básico** conseguir 25 customers pagando
+- [ ] **Customer Success** métricas de satisfacción
+
+### 📊 Success Metrics (Semanas 9-12)
+```yaml
+Product-Market Fit Validation:
+  - Paying customers: 25 negocios
+  - Monthly retention: >90%
+  - NPS score: >50
+  - Organic referrals: >30%
+  - Setup time: <5 minutos
+
+Business Viability:
+  - MRR: $1,250
+  - CAC: <$100
+  - Churn: <5% mensual
+  - Support tickets: <20% usuarios
+```
+
+---
+
+## 🔮 Escalabilidad Consciente (Semanas 13-24)
+
+### 🗓️ Épica 5: Sistema de Citas + Analytics (Futuro)
+
+**⚠️ IMPORTANTE**: Solo implementar después de validar product-market fit con filas virtuales
+
+#### Criterios para Activar Épica 5:
+- [ ] >100 negocios usando filas virtuales
+- [ ] >$5K MRR estable por 3 meses
+- [ ] <3% churn mensual
+- [ ] Demanda validada de customers
+- [ ] Recursos para desarrollo (funding o team)
+
+#### Features de Citas (Cuando sea el momento):
+```yaml
+Calendar Integration:
+  - Google Calendar sync
+  - Appointment booking via WhatsApp
+  - Automatic reminders
+  - No-show tracking
+  
+Advanced Analytics:
+  - Predictive wait times
+  - Customer behavior insights
+  - Business performance metrics
+  - ROI tracking
+```
+
+### 🌟 Épica 6: Premium Experience (Diferenciación)
+
+#### Features de Escalabilidad:
+```yaml
+Multi-location Support:
+  - Franchise management
+  - Centralized analytics
+  - Brand consistency
+  
+API & Integrations:
+  - Public API for developers
+  - POS system integrations
+  - Webhook events
+  - White-label options
+```
+
+---
+
+## 🎯 Competitive Strategy
+
+### 💪 Ventajas Competitivas Clave
+
+#### 1. Costo Disruptivo
+- **FreeFilas**: $50/mes
+- **Wavetec**: $500+/mes
+- **ROI**: 90% ahorro vs competencia
+
+#### 2. WhatsApp-Native Approach
+- 95% penetración WhatsApp en LATAM
+- Zero-friction onboarding
+- Familiar user experience
+
+#### 3. LATAM Market Focus
+- Optimizado para mercado local
+- Soporte ES/EN/PT nativo
+- Pricing accesible para SMBs
+
+#### 4. Open Source Flexibility
+- Customización total
+- No vendor lock-in
+- Community-driven development
+
+### 🎯 Target Market (Enfoque Laser)
+
+#### Primary (80% esfuerzo):
+- **Restaurantes**: 5-30 mesas, problemas de espera
+- **Retail**: Tiendas con filas en peak hours
+- **Servicios**: Peluquerías, clínicas, talleres
+
+#### Customer Profile Ideal:
+- 5-50 empleados
+- Presupuesto: $50-200/mes software
+- Ya usa WhatsApp Business
+- Problemas evidentes gestión filas
+
+---
+
+## 🚨 Risk Management
+
+### ⚠️ Riesgos Críticos y Mitigaciones
+
+#### Riesgo: WhatsApp API Changes
+**Mitigación**: 
+- Diversificación a SMS/email
+- Monitoreo cercano API updates
+- Relación directa con WhatsApp Business
+
+#### Riesgo: Competencia con más recursos
+**Mitigación**:
+- First-mover advantage LATAM
+- Superior UX y simplicidad
+- Customer loyalty via excellent support
+
+#### Riesgo: Escalabilidad técnica
+**Mitigación**:
+- Arquitectura cloud-native desde MVP
+- Load testing regular
+- Monitoring proactivo
+
+### 🔴 Métricas de Alarma
+- Conversión QR → WhatsApp <60%
+- Setup time >10 minutos
+- Churn mensual >10%
+- Support tickets >20% usuarios
+- CAC >$100
+
+---
+
+## 📅 Roadmap Timeline
+
+### 🔥 Immediate (Semanas 7-8): MVP QR+WhatsApp
+- **Goal**: Flujo completo funcionando
+- **Success**: 5 negocios piloto activos
+- **Investment**: 100% tiempo desarrollo
+
+### 📈 Short-term (Semanas 9-12): Growth & Validation
+- **Goal**: Product-market fit validado
+- **Success**: 25 customers pagando $50/mes
+- **Investment**: 70% producto, 30% marketing
+
+### 🚀 Medium-term (Semanas 13-24): Scale Preparation
+- **Goal**: 100+ negocios, $5K+ MRR
+- **Success**: Preparado para funding/team
+- **Investment**: 50% producto, 30% marketing, 20% ops
+
+### 🌟 Long-term (Año 2+): Platform Evolution
+- **Goal**: Líder LATAM filas virtuales
+- **Success**: Sistema citas, API pública, expansión regional
+- **Investment**: Team completo, recursos escalados
+
+---
+
+## 🎖️ Success Factors Críticos
+
+### ✅ Para MVP (Semanas 7-8)
+1. **Time to Market**: Lanzar antes que competidores locales
+2. **User Experience**: Setup <5 min, conversión >80%
+3. **Technical Excellence**: Uptime >99%, response <200ms
+4. **Customer Validation**: 5 pilotos satisfechos
+
+### ✅ Para Growth (Semanas 9-12)
+1. **Product-Market Fit**: NPS >50, retention >90%
+2. **Unit Economics**: CAC <$100, LTV/CAC >3:1
+3. **Operational Excellence**: Support <24h, churn <5%
+4. **Market Traction**: 25 customers pagando
+
+### ✅ Para Scale (Semanas 13-24)
+1. **Market Leadership**: Top 3 en Chile
+2. **Financial Sustainability**: $5K+ MRR
+3. **Team Readiness**: Preparado para hiring
+4. **Technology Scalability**: Arquitectura para 1000+ customers
+
+---
+
+**Este roadmap está diseñado para una startup lean de 1 persona, priorizando velocidad de ejecución, validación temprana y escalabilidad consciente. El foco absoluto está en perfeccionar el MVP QR→WhatsApp→Fila antes de cualquier feature avanzada.**

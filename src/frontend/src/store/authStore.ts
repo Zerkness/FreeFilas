@@ -1,7 +1,7 @@
-import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
-import { authApi } from '@/services/api/authApi'
-import type { User } from '@/types/auth'
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { authApi } from '../services/api/authApi';
+import type { User } from '@/types/auth';
 
 interface LoginData {
   email: string
@@ -23,9 +23,10 @@ interface AuthState {
   token: string | null
   isLoading: boolean
   isAuthenticated: boolean
-  
+  rememberMe: boolean
+   
   // Actions
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, remember?: boolean) => Promise<void>
   register: (data: RegisterData) => Promise<void>
   logout: () => void
   refreshToken: () => Promise<void>
@@ -41,23 +42,34 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isLoading: false,
       isAuthenticated: false,
+      rememberMe: false,
 
-      login: async (email: string, password: string) => {
+      login: async (email: string, password: string, remember: boolean = false) => {
         try {
           set({ isLoading: true })
           
           const response = await authApi.login({ email, password })
-          const { user, token } = response.data
+          const { user, accessToken } = response.data.data
           
           set({
             user,
-            token,
+            token: accessToken,
             isAuthenticated: true,
             isLoading: false,
+            rememberMe: remember,
           })
           
           // Set token in axios defaults for future requests
-          authApi.setAuthToken(token)
+          authApi.setAuthToken(accessToken)
+          
+          // Handle remember me functionality
+          if (!remember) {
+            // If remember is false, mark session as temporary
+            sessionStorage.setItem('freefilas-auth-session', 'true')
+          } else {
+            // If remember is true, remove session marker
+            sessionStorage.removeItem('freefilas-auth-session')
+          }
           
         } catch (error) {
           set({ isLoading: false })
@@ -71,27 +83,19 @@ export const useAuthStore = create<AuthState>()(
           
           // Transform data to match API expectations
           const registerPayload = {
-            name: `${data.firstName} ${data.lastName}`,
             email: data.email,
             password: data.password,
-            phone: data.phone,
             businessName: data.businessName,
-            businessCategory: data.businessCategory,
-            acceptTerms: true
+            phoneNumber: data.phone,
+            whatsappNumber: data.phone // Use same phone number for WhatsApp
           }
           
           const response = await authApi.register(registerPayload)
-          const { user, token } = response.data
           
+          // Only set loading to false, don't auto-login
           set({
-            user,
-            token,
-            isAuthenticated: true,
             isLoading: false,
           })
-          
-          // Set token in axios defaults for future requests
-          authApi.setAuthToken(token)
           
         } catch (error) {
           set({ isLoading: false })
@@ -100,15 +104,26 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        const { rememberMe } = get()
+        
         // Clear token from axios defaults
-        authApi.clearAuthToken()
+        authApi.setAuthToken(null)
         
         set({
           user: null,
           token: null,
           isAuthenticated: false,
           isLoading: false,
+          rememberMe: false,
         })
+        
+        // Clear session markers
+        sessionStorage.removeItem('freefilas-auth-session')
+        
+        // If remember me was false, clear localStorage completely
+        if (!rememberMe) {
+          localStorage.removeItem('freefilas-auth')
+        }
       },
 
       refreshToken: async () => {
@@ -177,7 +192,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       clearAuth: () => {
-        authApi.clearAuthToken()
+        authApi.setAuthToken(null)
         set({
           user: null,
           token: null,
@@ -192,16 +207,22 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         token: state.token,
         user: state.user,
+        rememberMe: state.rememberMe,
       }),
       onRehydrateStorage: () => (state) => {
         if (state?.token) {
           // Set token in axios defaults when rehydrating
           authApi.setAuthToken(state.token)
           state.isAuthenticated = true
+          // Validate token and get fresh user data
+          state.initializeAuth?.().catch(() => {
+            // If token is invalid, it will be cleared by initializeAuth
+          })
         }
       },
     }
-  ))
+  )
+)
 
 // Export individual selectors for convenience
 // Use these within React components only

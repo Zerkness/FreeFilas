@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Queue, QueueCustomer, CustomerStatus, QueueStatus } from '@/types/queue';
-import { queueApi } from '@/services/queueApi';
+import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from '../../../shared/types/queue';
+import { queueApi } from '../services/queueApi';
 import { useQueueSocket } from './useQueueSocket';
-import { message } from 'antd';
+import { App } from 'antd';
 
 interface UseQueueDataProps {
   queueId?: string;
@@ -22,6 +22,7 @@ export const useQueueData = ({
   autoRefresh = true,
   refreshInterval = 30000 // 30 seconds
 }: UseQueueDataProps = {}) => {
+  const { message } = App.useApp();
   const [state, setState] = useState<QueueDataState>({
     queue: null,
     customers: [],

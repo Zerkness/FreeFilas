@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useSocketStore } from '@/store/socketStore';
-import { Queue, QueueCustomer, CustomerStatus, QueueStatus } from '@/types/queue';
+import { useSocketStore } from '../store/socketStore';
+import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from '../../../shared/types/queue';
 import { message } from 'antd';
 
 interface UseQueueSocketProps {

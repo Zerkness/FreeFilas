@@ -4,10 +4,10 @@ import { UserOutlined, LockOutlined } from '@ant-design/icons'
 import { useAuthStore } from '@/store/authStore'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useForm } from '@/hooks/useForm'
-import { useNotification } from '@/hooks/useNotification'
+import { App } from 'antd'
 import { InputField } from '@/components/common/FormField'
+import { z } from 'zod'
 import { validateEmail, validatePassword } from '@/utils/validation'
-import * as yup from 'yup'
 
 const { Title, Text } = Typography;
 
@@ -17,16 +17,16 @@ interface LoginFormData {
   remember: boolean
 }
 
-const loginSchema = yup.object().shape({
-  email: yup
+const loginSchema = z.object({
+  email: z
     .string()
-    .required('El correo electrónico es requerido')
-    .test('email', 'Ingresa un correo electrónico válido', validateEmail),
-  password: yup
+    .min(1, 'El correo electrónico es requerido')
+    .refine(validateEmail, 'Ingresa un correo electrónico válido'),
+  password: z
     .string()
-    .required('La contraseña es requerida')
-    .test('password', 'La contraseña debe tener al menos 8 caracteres', validatePassword),
-  remember: yup.boolean()
+    .min(1, 'La contraseña es requerida')
+    .refine(validatePassword, 'La contraseña debe tener al menos 8 caracteres'),
+  remember: z.boolean().optional().default(false)
 })
 
 interface LoginFormProps {
@@ -37,7 +37,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const login = useAuthStore((state) => state.login)
   const navigate = useNavigate()
   const location = useLocation()
-  const { success } = useNotification()
+  const { message } = App.useApp()
 
   const from = location.state?.from?.pathname || '/dashboard'
 
@@ -46,16 +46,17 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
     handleSubmit,
     isSubmitting,
     errors,
-    watch
+    watch,
+    setFieldValue
   } = useForm<LoginFormData>({
+    schema: loginSchema,
     defaultValues: {
       email: '',
       password: '',
       remember: false
     },
     onSubmit: async (data) => {
-      await login(data.email, data.password)
-      success('Inicio de sesión exitoso')
+      await login(data.email, data.password, data.remember)
       
       if (onSuccess) {
         onSuccess();
@@ -63,7 +64,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
         navigate(from, { replace: true })
       }
     },
-    successMessage: 'Bienvenido de vuelta'
+    successMessage: 'Bienvenido de vuelta',
+    messageApi: message
   })
 
   return (
@@ -107,9 +109,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
           <Form.Item>
             <Row justify="space-between" align="middle">
               <Col>
-                <Form.Item name="remember" valuePropName="checked" noStyle>
-                  <Checkbox>Recordarme</Checkbox>
-                </Form.Item>
+                <Checkbox 
+                  checked={watch('remember')}
+                  onChange={(e) => setFieldValue('remember', e.target.checked)}
+                >
+                  Recordarme
+                </Checkbox>
               </Col>
               <Col>
                 <Link to="/forgot-password" className="text-primary hover:text-primary-dark">
