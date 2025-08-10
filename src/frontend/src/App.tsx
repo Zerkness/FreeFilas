@@ -7,6 +7,9 @@ import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
 import DashboardPage from '@/pages/DashboardPage'
 import ProfilePage from '@/pages/ProfilePage'
+import QRPage from '@/pages/QRPage'
+import WhatsAppConfigPage from '@/pages/WhatsAppConfigPage'
+import SettingsPage from '@/pages/SettingsPage'
 import ProtectedRoute from '@/components/common/ProtectedRoute'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 
@@ -16,24 +19,23 @@ function App() {
   const token = useAuthStore((state) => state.token)
 
   useEffect(() => {
-    // DESARROLLO: Desactivar verificación de autenticación para trabajar en el dashboard
-    // const wasTemporarySession = sessionStorage.getItem('freefilas-auth-session')
-    // const { rememberMe } = useAuthStore.getState()
+    const wasTemporarySession = sessionStorage.getItem('freefilas-auth-session')
+    const { rememberMe } = useAuthStore.getState()
     
-    // if (token) {
-    //   // If we have a token but it was a temporary session and browser was restarted
-    //   // (no session marker means browser was closed and reopened)
-    //   if (!rememberMe && !wasTemporarySession) {
-    //     // Clear auth for temporary sessions after browser restart
-    //     useAuthStore.getState().clearAuth()
-    //     return
-    //   }
-    //   // Token exists and either rememberMe is true or session is still active
-    //   // Let onRehydrateStorage handle the initialization
-    // } else {
-    //   // No token, initialize auth (will redirect to login if needed)
-    //   initializeAuth()
-    // }
+    if (token) {
+      // If we have a token but it was a temporary session and browser was restarted
+      // (no session marker means browser was closed and reopened)
+      if (!rememberMe && !wasTemporarySession) {
+        // Clear auth for temporary sessions after browser restart
+        useAuthStore.getState().clearAuth()
+        return
+      }
+      // Token exists and either rememberMe is true or session is still active
+      // Let onRehydrateStorage handle the initialization
+    } else {
+      // No token, initialize auth (will redirect to login if needed)
+      initializeAuth()
+    }
   }, [initializeAuth, token])
 
   if (isLoading) {
@@ -90,6 +92,43 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              
+              {/* QR Management Routes */}
+              <Route
+                path="/qr"
+                element={
+                  <ProtectedRoute>
+                    <QRPage />
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/queues/:queueId/qr"
+                element={
+                  <ProtectedRoute>
+                    <QRPage />
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/whatsapp-config"
+                element={
+                  <ProtectedRoute>
+                    <WhatsAppConfigPage />
+                  </ProtectedRoute>
+                }
+              />
+              
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute>
+                    <SettingsPage />
                   </ProtectedRoute>
                 }
               />

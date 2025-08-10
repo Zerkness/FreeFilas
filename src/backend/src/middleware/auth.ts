@@ -21,6 +21,30 @@ export const authenticateToken = async (
     const authHeader = req.headers.authorization;
     const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
 
+    // En desarrollo, permitir acceso sin token
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    
+    if (!token && isDevelopment) {
+      // Crear usuario temporal para desarrollo
+      req.user = {
+        id: 'dev-user-id',
+        email: 'dev@freefilas.com',
+        businessName: 'Desarrollo',
+        phoneNumber: '+56912345678',
+        whatsappNumber: '+56912345678',
+        plan: 'pro',
+        settings: {},
+        createdAt: new Date(),
+        updatedAt: new Date()
+      } as User;
+      
+      logger.info('Development mode: bypassing authentication', {
+        endpoint: req.originalUrl,
+      });
+      
+      return next();
+    }
+
     if (!token) {
       return res.status(401).json({
         success: false,

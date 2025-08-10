@@ -29,8 +29,11 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Token expired or invalid
+    // En desarrollo, no redirigir automáticamente a login para permitir acceso libre
+    const isDevelopment = import.meta.env.DEV || import.meta.env.MODE === 'development'
+    
+    if (error.response?.status === 401 && !isDevelopment) {
+      // Token expired or invalid - solo en producción
       localStorage.removeItem('auth-token')
       localStorage.removeItem('auth-user')
       window.location.href = '/login'

@@ -29,6 +29,7 @@ interface InputFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T>
   suffix?: React.ReactNode
   addonBefore?: React.ReactNode
   addonAfter?: React.ReactNode
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void
 }
 
 interface TextAreaFieldProps<T = Record<string, unknown>> extends BaseFieldProps<T> {
@@ -110,7 +111,8 @@ export const InputField: React.FC<InputFieldProps> = ({
   prefix,
   suffix,
   addonBefore,
-  addonAfter
+  addonAfter,
+  onKeyDown
 }) => {
   return (
     <Form.Item
@@ -136,6 +138,7 @@ export const InputField: React.FC<InputFieldProps> = ({
                 suffix={suffix}
                 addonBefore={addonBefore}
                 addonAfter={addonAfter}
+                onKeyDown={onKeyDown}
                 iconRender={(visible) => (visible ? <EyeTwoTone /> : <EyeInvisibleOutlined />)}
               />
             )
@@ -153,6 +156,7 @@ export const InputField: React.FC<InputFieldProps> = ({
               suffix={suffix}
               addonBefore={addonBefore}
               addonAfter={addonAfter}
+              onKeyDown={onKeyDown}
             />
           )
         }}

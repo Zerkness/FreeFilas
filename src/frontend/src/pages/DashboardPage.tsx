@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { Layout, Typography, Button, Space, Avatar, Dropdown, Badge, Card, Row, Col, Statistic, Progress, Alert, Tag } from 'antd'
-import { UserOutlined, LogoutOutlined, SettingOutlined, BellOutlined, WhatsAppOutlined, DashboardOutlined, BarChartOutlined, TeamOutlined, CheckCircleOutlined, ClockCircleOutlined, PlusOutlined, MessageOutlined, TrophyOutlined } from '@ant-design/icons'
+import { Layout, Typography, Button, Space, Avatar, Dropdown, Badge, Card, Row, Col, Statistic, Progress, Alert, Tag, message } from 'antd'
+import { UserOutlined, LogoutOutlined, SettingOutlined, BellOutlined, WhatsAppOutlined, DashboardOutlined, BarChartOutlined, TeamOutlined, CheckCircleOutlined, ClockCircleOutlined, PlusOutlined, MessageOutlined, TrophyOutlined, QrcodeOutlined } from '@ant-design/icons'
 import { useAuthStore } from '@/store/authStore'
 import { useNavigate } from 'react-router-dom'
 import QueueDashboard from '@/components/queue/QueueDashboard'
+import CreateQueueModal from '@/components/queue/CreateQueueModal'
+import { queueApi } from '@/services/queueApi'
 
 const { Header, Content } = Layout
 const { Title, Text } = Typography
@@ -11,10 +13,24 @@ const { Title, Text } = Typography
 const DashboardPage: React.FC = () => {
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
+  const [createModalVisible, setCreateModalVisible] = useState(false)
 
   const handleLogout = () => {
     logout()
     navigate('/login')
+  }
+
+  const handleCreateQueue = async (queueData: any) => {
+    try {
+      await queueApi.createQueue(queueData)
+      setCreateModalVisible(false)
+      message.success('¡Fila creada exitosamente!')
+      // The QueueDashboard component will automatically refresh via socket updates
+    } catch (error) {
+      console.error('Error creating queue:', error)
+      message.error('Error al crear la fila. Por favor intenta nuevamente.')
+      throw error // Re-throw to prevent modal from closing
+    }
   }
 
   const handleMenuClick = ({ key }: { key: string }) => {
@@ -210,13 +226,23 @@ const DashboardPage: React.FC = () => {
                       icon={<PlusOutlined />}
                       size="large"
                       className="bg-green-500 hover:bg-green-600 border-green-500 w-full md:w-auto"
+                      onClick={() => setCreateModalVisible(true)}
                     >
                       Nueva Fila
+                    </Button>
+                    <Button 
+                      icon={<QrcodeOutlined />}
+                      size="large"
+                      className="w-full md:w-auto"
+                      onClick={() => navigate('/qr')}
+                    >
+                      Códigos QR
                     </Button>
                     <Button 
                       icon={<SettingOutlined />}
                       size="large"
                       className="w-full md:w-auto"
+                      onClick={() => navigate('/whatsapp-config')}
                     >
                       Configurar WhatsApp
                     </Button>
@@ -373,6 +399,12 @@ const DashboardPage: React.FC = () => {
           <QueueDashboard />
         </div>
       </Content>
+      
+      <CreateQueueModal
+        visible={createModalVisible}
+        onCancel={() => setCreateModalVisible(false)}
+        onSubmit={handleCreateQueue}
+      />
     </Layout>
   )
 }

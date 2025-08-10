@@ -17,9 +17,13 @@ const createQueueSchema = z.object({
     .number()
     .min(1, 'Max size must be at least 1')
     .max(1000, 'Max size cannot exceed 1000'),
-  estimatedWaitTime: z
+  estimatedServiceTime: z
     .number()
-    .min(1, 'Estimated wait time must be at least 1 minute'),
+    .min(1, 'Estimated service time must be at least 1 minute'),
+  description: z.string().optional(),
+  status: z.string().optional(),
+  autoStart: z.boolean().optional(),
+  whatsappNotifications: z.boolean().optional(),
 });
 
 const updateQueueStatusSchema = z.object({
@@ -303,7 +307,8 @@ export class QueueController {
         businessId,
         name: validatedData.name,
         maxSize: validatedData.maxSize,
-        estimatedServiceTime: validatedData.estimatedWaitTime,
+        estimatedServiceTime: validatedData.estimatedServiceTime,
+        description: validatedData.description,
       });
 
       logger.info('Queue created successfully', {

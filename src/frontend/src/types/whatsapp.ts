@@ -487,7 +487,7 @@ export interface SendMessageFormData {
 
 // Analytics types
 export interface WhatsAppAnalytics {
-  period: AnalyticsPeriod
+  period: 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_month' | 'last_month' | 'custom'
   messagesSent: number
   messagesReceived: number
   messagesDelivered: number

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { apiClient } from './api/index';
 import type { Queue, Customer as QueueCustomer, CustomerStatus, QueueStatus } from "@/shared/types/queue";
 
 interface CreateQueueData {

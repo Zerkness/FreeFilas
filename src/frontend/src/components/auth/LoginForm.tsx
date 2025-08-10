@@ -90,8 +90,13 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
             control={control}
             error={errors.email}
             type="email"
-            placeholder="correo@ejemplo.com"
+            placeholder="Ingresa tu correo electrónico (no username)"
             prefix={<UserOutlined />}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                handleSubmit()
+              }
+            }}
             required
           />
 
@@ -103,6 +108,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
             type="password"
             placeholder="Contraseña"
             prefix={<LockOutlined />}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                handleSubmit()
+              }
+            }}
             required
           />
 

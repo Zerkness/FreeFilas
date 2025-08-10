@@ -20,7 +20,7 @@ interface BaseModalProps {
   centered?: boolean
   maskClosable?: boolean
   keyboard?: boolean
-  destroyOnClose?: boolean
+  destroyOnHidden?: boolean
   className?: string
   zIndex?: number
 }
@@ -94,7 +94,7 @@ export const Modal: React.FC<ModalProps> = ({
   centered = true,
   maskClosable = true,
   keyboard = true,
-  destroyOnClose = false,
+  destroyOnHidden = false,
   className,
   zIndex
 }) => {
@@ -129,7 +129,7 @@ export const Modal: React.FC<ModalProps> = ({
       centered={centered}
       maskClosable={maskClosable}
       keyboard={keyboard}
-      destroyOnClose={destroyOnClose}
+      destroyOnHidden={destroyOnHidden}
       closable={closable}
       className={className}
       zIndex={zIndex}
@@ -162,7 +162,7 @@ export const FormModal: React.FC<FormModalProps> = ({
   centered = true,
   maskClosable = false,
   keyboard = true,
-  destroyOnClose = true,
+  destroyOnHidden = true,
   className,
   zIndex
 }) => {
@@ -204,7 +204,7 @@ export const FormModal: React.FC<FormModalProps> = ({
       centered={centered}
       maskClosable={maskClosable}
       keyboard={keyboard}
-      destroyOnClose={destroyOnClose}
+      destroyOnHidden={destroyOnHidden}
       className={className}
       zIndex={zIndex}
     >
@@ -227,7 +227,7 @@ export const ViewModal: React.FC<ViewModalProps> = ({
   centered = true,
   maskClosable = true,
   keyboard = true,
-  destroyOnClose = false,
+  destroyOnHidden = false,
   className,
   zIndex
 }) => {
@@ -250,7 +250,7 @@ export const ViewModal: React.FC<ViewModalProps> = ({
       centered={centered}
       maskClosable={maskClosable}
       keyboard={keyboard}
-      destroyOnClose={destroyOnClose}
+      destroyOnHidden={destroyOnHidden}
       className={className}
       zIndex={zIndex}
     >

@@ -8,17 +8,24 @@ const { Text } = Typography;
 interface QueueFormValues {
   name: string;
   description?: string;
-  maxCapacity: number;
-  estimatedWaitTime: number;
-  isActive: boolean;
-  allowNotifications: boolean;
-  requiresAppointment: boolean;
+  maxSize: number;
+  estimatedServiceTime: number;
+  autoStart: boolean;
+  whatsappNotifications: boolean;
+}
+
+interface CreateQueueData {
+  name: string;
+  description?: string;
+  maxSize: number;
+  estimatedServiceTime: number;
+  autoStart?: boolean;
 }
 
 interface CreateQueueModalProps {
   visible: boolean;
   onCancel: () => void;
-  onSubmit: (values: QueueFormValues) => void;
+  onSubmit: (values: CreateQueueData) => void;
 }
 
 const CreateQueueModal: React.FC<CreateQueueModalProps> = ({
@@ -32,8 +39,19 @@ const CreateQueueModal: React.FC<CreateQueueModalProps> = ({
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      onSubmit(values);
+      
+      // Map form values to API format
+      const queueData = {
+        name: values.name,
+        description: values.description,
+        maxSize: values.maxSize,
+        estimatedServiceTime: values.estimatedServiceTime,
+        autoStart: values.autoStart
+      };
+      
+      await onSubmit(queueData);
       form.resetFields();
+      setCurrentStep(0);
     } catch (error) {
       console.error('Validation failed:', error);
     }
@@ -98,7 +116,6 @@ const CreateQueueModal: React.FC<CreateQueueModalProps> = ({
         initialValues={{
           maxSize: 50,
           estimatedServiceTime: 15,
-          status: 'ACTIVE',
           autoStart: true,
           whatsappNotifications: true
         }}

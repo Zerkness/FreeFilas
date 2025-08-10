@@ -82,7 +82,7 @@ const AddCustomerModal: React.FC<AddCustomerModalProps> = ({
         </Button>
       ]}
       width={500}
-      destroyOnClose
+      destroyOnHidden
     >
       <Form
         form={form}

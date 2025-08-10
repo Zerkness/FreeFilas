@@ -60,8 +60,7 @@ const CustomerList: React.FC<CustomerListProps> = ({
 
   useEffect(() => {
     // Update customers when socket updates arrive
-    const updates = queueUpdates[queueId];
-    if (updates && updates.length > 0) {
+    if (queueUpdates && queueUpdates.queueId === queueId) {
       loadCustomers();
     }
   }, [queueUpdates, queueId]);
